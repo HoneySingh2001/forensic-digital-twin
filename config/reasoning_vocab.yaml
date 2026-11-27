@@ -1,0 +1,170 @@
+# Fact vocabulary for exhibit inventories (French and English).
+#
+# Written from forensic terminology and the decisions of step 2, NOT tuned to make the
+# event-type evaluation look good. Terms are matched on normalised text (lower case, no
+# accents, punctuation removed). Single words of 6+ letters also match small spelling
+# errors (e.g. "decapited" ~ "decapitated").
+#
+# TYPES: every matching type is recorded. The MAIN type is the specific type whose term
+# appears EARLIEST in the text ("Billet ... annote avec la mention" -> valuables, with
+# written_message as secondary; "Trace rougeatre sur tissu" -> biological_trace).
+# Carrier types (household_item, clothing, tool) only become the main type when no
+# specific type matched ("Mouchoir avec trace rougeatre" -> biological_trace on a handkerchief).
+carrier_types: [household_item, clothing, tool]
+
+types:
+  - name: negative_finding
+    any: ["aucun element", "rien retrouve", "no trace found", "nothing found"]
+
+  - name: body
+    first_words: 4                    # the body word must be among the first 4 words
+    any: [corps, corpse, cadavre, body, nourrisson, bebe, baby, infant,
+          tete decapitee, tete decoupee, severed head, decapitated head]
+
+  - name: firearm
+    any: [arme de poing, arme a feu, pistolet, revolver, fusil, mitrailleur, carabine,
+          handgun, pistol, rifle, machine gun, shotgun, firearm]
+
+  - name: ammunition
+    any: [douille, etui, cartouche, munition, balle, projectile,
+          cartridge, cartridge case, bullet, ammunition]
+
+  - name: sharp_instrument
+    any: [couteau, hachoir, hache, machette, scalpel, cutter, lame,
+          knife, cleaver, chopper, axe, machete, blade]
+
+  - name: written_message
+    any: [inscription, mention manuscrite, post it, lettre, handwritten, note, message, annote, annotated]
+
+  - name: drug_or_medication
+    any: [cachet, cachets, comprime, medicament, medicaments, poudre, seringue, drogue, cocaine, heroine,
+          pill, pills, tablet, medication, medicine, powder, syringe, narcotic, narcotics, cocaine, heroin]
+
+  - name: chemical
+    any: [chloroforme, ether, acide, solvant, chloroform, acid, solvent]
+
+  - name: ligature_restraint          # a cord-like object AND a sign it was around/on someone
+    all:
+      - [cable, cordelette, corde, lien, ficelle, collier de serrage, cord, rope, string, zip tie, ligature]
+      - [autour, attache, ligote, around, tied, bound]
+
+  - name: injury                      # a wound documented as its own exhibit
+    any: [plaie, blessure, wound, injury]
+
+  - name: impression
+    any: [trace de semelle, empreinte, footprint, shoe print, shoeprint]
+
+  - name: sexual_context
+    any: [preservatif, condom]
+
+  - name: identity_document
+    any: [passeport, carte d identite, permis de conduire, passport, identity card, id card, driving licence]
+
+  - name: valuables
+    any: [billet, billets, liasse, carte bancaire, carte de credit, cartes de credit, porte monnaie, pieces,
+          telephone, montre, sac a main, bijou,
+          banknote, banknotes, bill of, credit card, credit cards, bank card, wallet, coins,
+          phone, smartphone, watch, handbag, shoulder bag, jewel, jewellery]
+
+  - name: clothing
+    any: [pull, chaussure, chaussures, chouchou, veste, chemise, pantalon, jean, gant, chaussette,
+          pullover, sweater, shoes, scrunchie, jacket, shirt, trousers, jeans, glove, sock]
+
+  - name: tool
+    any: [pelle, beche, cle, marteau, tournevis, outil, cable, cordelette, corde,
+          spade, shovel, key, hammer, screwdriver, tool, cord, rope]
+
+  - name: household_item
+    any: [assiette, cuillere, fourchette, carafe, verre, tasse, coussin, serviette, essuie tout, mouchoir,
+          papier, recipient, chaise, lunette, lunettes, bouteille, flacon, couette, tissu,
+          plate, spoon, fork, pitcher, glass, cup, cushion, towel, paper towel, handkerchief,
+          paper, container, chair, glasses, bottle, comforter, fabric]
+
+  - name: biological_trace
+    any: [trace rougeatre, tache rougeatre, trace de sang, sang, cheveu, cheveux, poil,
+          reddish trace, reddish stain, reddish marks, blood, hair]
+
+# ATTRIBUTES: a value is set when one of its terms occurs. Within one attribute the
+# first matching value wins (order matters: "partly undressed" before "nude").
+attributes:
+  sex_age:
+    infant: [nourrisson, bebe, baby, infant]
+    adolescent: [adolescent, adolescente, teenage, teenager]
+    female: [femme, woman, female, women]
+    male: [homme, man, male]
+  posture:
+    hanging: [pendu, pendue, hanged, hanging]
+    partly_on_bed: [en partie sur un lit, partly on a bed]
+    supine: [sur le dos, on his back, on her back, on the back]
+    prone: [sur le ventre, face lying down, lying face down, face down]
+    side: [sur flanc, sur le flanc, sur le cote, on his side, on her side, on the side]
+    seated: [assis, assise, seated, sitting, sur une chaise, on a chair]
+  clothing_state:
+    partly_undressed: [torse nu, rabaisse, rabaissee, partiellement denude, partiellement nu, bare chested,
+                       pulled down, partially undressed, partially naked]
+    nude: [nu, nue, denude, denudee, nude, naked]
+    clothed: [habille, habillee, portant, avec robe, avec jupe, avec short, wearing, dressed]
+  place:
+    shower: [douche, shower]
+    bed: [lit, bed]
+    chair: [chaise, chair]
+    floor: [au sol, on the floor]
+  injury_location:                    # only when the text mentions an injury ("soutien gorge" is a bra)
+    requires: [plaie, blessure, wound, injury, sanglant, sanglante, bloody]
+    throat: [gorge, throat]
+    neck: [cou, neck]
+    chest: [thorax, poitrine, chest]
+  body_part:
+    head_only: [tete decapitee, tete decoupee, severed head, decapitated head, decapitee]
+  ligature_on_body:
+    yes: [pendu, pendue, hanged, autour du cou, around the neck, around the baby s neck]
+  reddish_trace:                      # a trace, not just a colour ("couleur rougeatre" is NOT a trace)
+    yes: [trace rougeatre, tache rougeatre, trace ensanglantee, sanglant, sanglante, ensanglante,
+          reddish trace, reddish stain, reddish marks, bloody, blood]
+  condition:
+    broken: [casse, cassee, brise, broken]
+    overturned: [retourne, retournee, renverse, overturned]
+    damaged: [abime, abimee, endommage, damaged]
+    deformed: [deforme, deformee, deformed]
+    soaked: [imbibe, imbibee, soaked]
+    partially_used: [entame, entamee, partially used]
+    unopened: [intact, intacte, unopened]
+    opened: [sorti de son emballage, ouvert, removed from its packaging, opened]
+    torn: [dechire, dechiree, torn, ripped]
+    empty: [vide, empty]
+  substance:
+    cocaine: [coke, cocaine]
+    white_powder: [poudre blanche, white powder]
+    brown_powder: [poudre marron, brown powder]
+    pills: [cachet, cachets, comprime, pill, pills, tablet]
+    chloroform: [chloroforme, chloroform]
+  firearm_class:                      # stated in the text (not inferred)
+    handgun: [arme de poing, pistolet, revolver, handgun, pistol]
+    rifle: [fusil, mitrailleur, carabine, rifle, machine gun, assault rifle]
+  paraphernalia:
+    syringe: [seringue, syringe]
+  ammo_kind:                          # what the ammunition item is
+    blank: [a blanc, blank]
+    case: [douille, etui, cartridge case]
+    projectile: [balle, projectile, bullet]
+    cartridge: [cartouche, cartridge]
+
+# Calibre -> weapon class (decision 2: inferred, with confidence; a firearm in the
+# inventory overrides it). Keys are normalised calibres.
+calibre_weapon_class:
+  "9 mm":    {class: handgun, confidence: likely, note: "also used by submachine guns"}
+  ".45":     {class: handgun, confidence: likely, note: "also used by submachine guns"}
+  "5.56 mm": {class: rifle,   confidence: likely}
+  "7.62 mm": {class: rifle,   confidence: likely, note: "some 7.62 mm pistol calibres exist"}
+
+# Message types (decision 3). First matching type wins; otherwise "other";
+# a message too short or empty to judge is "unclear".
+message_types:
+  despair_farewell: [n en peux plus, j en peux plus, je n en peux plus, dsl, desole, pardon, adieu,
+                     sorry, goodbye, can t take it]
+  threat_intimidation: [il est a nous, reprend, next, tu es le prochain, tu vas, vengeance, avertissement,
+                        you are next, revenge, warning]
+
+fuzzy:
+  min_word_length: 6        # only words this long or longer may match with spelling errors
+  min_ratio: 0.85           # similarity needed (1.0 = identical)

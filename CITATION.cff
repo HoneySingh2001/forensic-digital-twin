@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Forensic Digital Twin: evidence localisation from routine crime-scene photographs"
+authors:
+  - family-names: Singh
+    given-names: Honey
+  - family-names: Kumar
+    given-names: Divya
+version: 1.0.0
+date-released: 2026-12-01
+repository-code: "https://github.com/HoneySingh2001/forensic-digital-twin"
+license: MIT
+message: "If you use this software, please cite the accompanying article."

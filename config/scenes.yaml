@@ -1,0 +1,290 @@
+# One entry per scene. Paths are relative to data/<scene_id>/.
+# split: train (tune methods on it) | test (never tune on it; final results only)
+
+th_0082:
+  description: Staged homicide, kitchen and dining room
+  split: train
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0082.xlsx
+    fr: inventory/IPC_Th_0082_1.xlsx
+  scan:
+    coul: scan/th_0082_coul.las
+    nb: scan/th_0082_nb.las
+  panoramas: panoramas
+  annotations:
+    marker_ids: annotations/marker_ids_gt.json   # hand labels, used to evaluate automatic number reading
+    scan_markers: annotations/scan_markers.csv   # automatic result, checked visually
+  marker_overrides: {}
+  reference_markers: manual     # frozen copy of the checked automatic result (scan_markers.csv)
+
+th_0086:
+  description: Staged shooting, bathroom
+  split: test                   # never tune on this scene: it checks settings learned on th_0082
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0086.xlsx
+    fr: inventory/IPC_Th_0086_1.xlsx
+  scan:
+    coul: scan/th_0086_coul.las
+    nb: scan/th_0086_nb.las
+  panoramas: panoramas
+  annotations:
+    scan_markers: annotations/scan_markers.csv   # automatic result, checked visually (8/8 correct)
+  marker_overrides: {}
+  reference_markers: auto     # frozen copy of the checked automatic result (scan_markers.csv)
+# ---- added by scripts/setup_scenes.py ----
+th_0083:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0083_en.xlsx
+    fr: inventory/IPC_Th_0083_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0083/th_0083_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0083/th_0083_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0084:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0084_en.xlsx
+    fr: inventory/IPC_Th_0084_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0084/th_0084_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0084/th_0084_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0085:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0085_en.xlsx
+    fr: inventory/IPC_Th_0085_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0085/th_0085_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0085/th_0085_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0087:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0087_en.xlsx
+    fr: inventory/IPC_Th_0087_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0087/th_0087_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0087/th_0087_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0088:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0088_en.xlsx
+    fr: inventory/IPC_Th_0088_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0088/th_0088_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0088/th_0088_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0089:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0089_en.xlsx
+    fr: inventory/IPC_Th_0089_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0089/th_0089_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0089/th_0089_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0090:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0090_en.xlsx
+    fr: inventory/IPC_Th_0090_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0090/th_0090_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0090/th_0090_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0091:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0091_en.xlsx
+    fr: inventory/IPC_Th_0091_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0091/th_0091_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0091/th_0091_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0092:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0092_en.xlsx
+    fr: inventory/IPC_Th_0092_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0092/th_0092_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0092/th_0092_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0093:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0093_en.xlsx
+    fr: inventory/IPC_Th_0093_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0093/th_0093_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0093/th_0093_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0094:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0094_en.xlsx
+    fr: inventory/IPC_Th_0094_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0094/th_0094_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0094/th_0094_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0095:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0095_en.xlsx
+    fr: inventory/IPC_Th_0095_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0095/th_0095_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0095/th_0095_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0096:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0096_en.xlsx
+    fr: inventory/IPC_Th_0096_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0096/th_0096_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0096/th_0096_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0097:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0097_en.xlsx
+    fr: inventory/IPC_Th_0097_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0097/th_0097_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0097/th_0097_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0098:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0098_en.xlsx
+    fr: inventory/IPC_Th_0098_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0098/th_0098_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0098/th_0098_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0099:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0099_en.xlsx
+    fr: inventory/IPC_Th_0099_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0099/th_0099_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0099/th_0099_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto
+
+th_0100:
+  description: (add)
+  split: test
+  photos: photos
+  inventory:
+    en: inventory/IPC_Th_0100_en.xlsx
+    fr: inventory/IPC_Th_0100_fr.xlsx
+  scan:
+    coul: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0100/pano_th_0100_coul.las
+    nb: D:/ffs-crime-scene-reconstruction/data/raw/ffs_scene/th_0081-0100/th_0081-0100/scan/th_0100/pano_th_0100_nb.las
+  panoramas: panoramas
+  annotations: {}
+  marker_overrides: {}
+  reference_markers: auto

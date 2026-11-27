@@ -1,0 +1,48 @@
+{
+  "scene": "th_0082",
+  "created_utc": "2026-10-29T13:36:17.095Z",
+  "annotator": null,
+  "method": "manual annotation in the 3D viewer",
+  "frame": {
+    "description": "scene frame: metres, floor at height 0 (same as the viewer)",
+    "model_variant": "superpoint_masked_r1",
+    "metres_per_model_unit": 0.3949079523946958,
+    "levelled_from": "markers"
+  },
+  "elements": [
+    {
+      "id": "D1",
+      "p1": [
+        1.434,
+        -0.253
+      ],
+      "p2": [
+        0.506,
+        -0.273
+      ],
+      "width_m": 0.928,
+      "kind": "door",
+      "state": "unknown",
+      "sill_m": 0,
+      "height_m": 2,
+      "note": ""
+    },
+    {
+      "id": "W1",
+      "p1": [
+        3.017,
+        1.816
+      ],
+      "p2": [
+        3.102,
+        0.853
+      ],
+      "width_m": 0.967,
+      "kind": "window",
+      "state": "open",
+      "sill_m": 0.9,
+      "height_m": 1.2,
+      "note": ""
+    }
+  ]
+}

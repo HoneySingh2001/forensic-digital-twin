@@ -1,0 +1,239 @@
+# Default settings for every scene. Scene-specific values live in scenes.yaml.
+
+paths:
+  data_root: data          # relative to the project folder
+  output_root: outputs
+
+ingest:
+  photo_extensions: [".jpg", ".jpeg", ".png", ".tif", ".tiff"]
+  photo_max_megapixels: 50     # larger images (panoramas, composites) are not used as photos
+  scan:
+    prefer: [coul, nb]       # use the colour scan if valid, otherwise the intensity scan
+    chunk_points: 3000000    # points read at a time (keeps memory low on a laptop)
+    voxel_size: 0.005        # 5 mm: finer than the scanner's own accuracy (~6 mm at 10 m)
+    floor_search_below: 0.8  # floor is searched in the lowest 0.8 m of the scan
+    ceiling_margin: 0.15     # points within 15 cm of the ceiling are removed
+    histogram_bin: 0.01      # 1 cm bins to find floor and ceiling heights
+  # Inventory categories: first matching keyword wins (English and French).
+  categories:
+    body:              [corpse, body, corps, cadavre]
+    weapon_or_tool:    [spade, shovel, knife, gun, pistol, rifle, shotgun, crowbar, hammer, pelle, couteau, arme, pied-de-biche]
+    biological_trace:  [reddish, blood, trace, rougeatre, sang]
+    cartridge_case:    [cartridge, casing, douille]
+    broken_object:     [broken, casse, fragment]
+    tableware:         [spoon, plate, fork, cup, bowl, cuillere, assiette, fourchette, tasse]
+    personal_item:     [card, glasses, phone, smartphone, wallet, key, carte, lunette, telephone, portefeuille, cle]
+    household_item:    [pitcher, carafe, bottle, vase, bouteille]
+
+analysis:
+  markers:                      # yellow evidence-marker detection by colour (OpenCV HSV: hue 0-180)
+    work_size: 1600             # detect on a copy with this long side (px)
+    hue_min: 20                 # marker yellow is hue 21-27; wooden floor is 15-18
+    hue_max: 40                 # close-ups under other white balance shift to hue 32-35
+    sat_min: 120                # markers 130-255 (washed out in close-ups); hue alone separates the floor
+    val_min: 90                 # brightness; low enough for markers in shadow
+    close_frac: 0.004           # closing kernel, fraction of image size (joins marker parts)
+    min_area_frac: 0.0001       # smallest marker, fraction of the photo area (far-away markers are small)
+    min_solidity: 0.45          # yellow area / convex hull area (a tent face is compact)
+    max_aspect: 6.0             # reject long thin yellow strips
+    dilate_frac: 0.15           # mask margin around a marker when ignoring keypoints
+  marker_numbers:               # reading the digits on each marker (EasyOCR)
+    margin_frac: 0.10           # extra border around the marker crop
+    min_height_px: 160          # small crops (far-away markers) are enlarged to this height
+    angles: [0, -20, 20]        # also try slightly rotated copies (markers stand at angles)
+    min_confidence: 0.30        # readings below this are treated as unreadable
+
+evidence:                       # module E: evidence markers in 3D
+  model_variant: superpoint_masked   # which sparse model to use
+  id_source: gt                 # gt = hand-labelled marker numbers, ocr = automatic reading
+  inlier_px: 60                 # a view agrees if the 3D point projects within this many pixels
+                                # (generous: the marker centre shifts a little between viewpoints)
+  min_ray_angle_deg: 5          # below this the photos look from nearly the same direction
+  marker_face_width_m: 0.098    # apparent marker width, calibrated on th_0082 (training scene) and
+                                # tested on th_0086: scale error -3.6 %. (Ruler estimate was 0.09.)
+  scale_width_measure: rect_long   # rect_long = rotated rectangle (new) | bbox_max = axis-aligned box (old)
+  scale_aggregate: median_all      # median_all = median over every view (new) | per_marker_min (old)
+
+validation:                     # module H: comparison with the laser scan
+  scan_file: scan_nb_clean_5mm.ply   # cleaned scan written by the ingest step
+  thresholds_m: [0.02, 0.05, 0.10]   # report share of points closer than these distances
+  icp_refine: true              # refine the marker-based alignment with ICP on all sparse points
+  outlier_m: 0.15               # a marker disagreeing with the robust alignment by more is an outlier
+  max_fit_residual_m: 0.10      # validation of a run is unreliable if the marker fit is worse ...
+  min_surface_within_5cm_pct: 50  # ... or fewer reconstruction points than this lie near the scan
+  reference_markers: auto        # auto = scan_markers_auto.csv (found by the 'scanmarkers' step)
+                                # manual = annotations.scan_markers from scenes.yaml (hand picks)
+  scan_markers:                 # automatic marker finding in the scan, by shape
+    max_height_m: 1.3           # ignore points higher than this (markers are on floor, table, shelf)
+    cell_m: 0.01                # grid cell size
+    surface_window_m: 0.31      # window for the local supporting surface
+    surface_percentile: 30      # percentile of lowest points that defines that surface
+    min_rise_m: 0.03            # a cell is raised if it is 3 ...
+    max_rise_m: 0.115           # ... to 11.5 cm above its surface (marker ~6-7 cm high)
+    min_top_m: 0.04             # the blob's highest point must reach at least 4 cm
+    min_cells: 12               # blob size in 1 cm cells
+    max_cells: 200
+    min_length_m: 0.05          # blob footprint: long side 5-20 cm ...
+    max_length_m: 0.20
+    max_width_m: 0.13           # ... short side at most 13 cm
+    max_floor_tilt_deg: 30      # the floor normal is within 30 deg of the cameras' 'up'
+    floor_tol_frac: 0.015       # floor-plane inlier distance, as a fraction of the model size
+    marker_floor_tol_m: 0.06    # markers within 6 cm of a common plane count as standing on the floor
+    scale_search: [0.7, 2.0]    # try scales from 0.7x to 2x the marker-width estimate
+                                # (that estimate tends to be too SMALL, so the range leans upward)
+    camera_height_m: [0.4, 2.3] # photos were taken between 0.4 and 2.3 m above the floor
+    coarse_match_radius_m: 0.12 # a marker counts as matched within this distance
+    search_radius_m: 0.15       # final search radius around each predicted marker
+    ambiguity_margin_m: 0.04    # two candidates closer than this to each other = ambiguous
+    surface_tol_m: 0.03         # a reconstructed point 'lies on the scan' within 3 cm
+    min_surface_agreement: 0.6  # below this share the automatic alignment is reported as unreliable
+    max_scale_change: 0.10      # refinement may change the coarse scale by at most 10 %
+    hypotheses_checked: 25      # best coarse hypotheses per floor estimate that get a short ICP
+    candidate_source: auto      # auto = yellow colour if the scan has colour, else shape | colour | shape
+    colour:                     # yellow markers in a COLOUR scan (OpenCV HSV, hue 0-180)
+      hue_min: 15
+      hue_max: 45
+      sat_min: 100
+      val_min: 80
+      cluster_cell_m: 0.01      # yellow points closer than ~1 cm belong to the same cluster
+      min_points: 15            # at 5 mm scan spacing a visible marker face gives far more
+      min_size_m: 0.04          # cluster size (largest extent) of a marker: 4 ...
+      max_size_m: 0.20          # ... to 20 cm
+
+package:                        # modules F and G: scene package and investigator viewer
+  thumbnail_px: 900             # size of the photo copies shown in the viewer
+  warn_reproj_px: 20            # located items whose photos agree worse than this get a caution note
+  scan_voxel_m: 0.02            # laser scan (validation layer) thinned to 2 cm
+  scan_max_points: 500000
+
+reasoning:                      # Part 1: facts, scene graph, event types
+  evidence_runs: [superpoint_masked_r1, superpoint_masked]   # first existing run is used
+  near_m: 0.5                   # horizontal distance below which two exhibits are 'near'
+  close_m: 1.5                  # ... below which they are 'close' (otherwise 'far')
+  floor_max_m: 0.20             # height levels above the floor: floor ...
+  surface_max_m: 1.30           # ... furniture surface (table, bed, shelf) ... high
+  knowledge_version: v2         # config/knowledge/<version>.yaml; v1 = frozen original, v2 = logged correction
+
+floor_paths:                    # Part 2, step 2.2: floor map and paths
+  use_scan_if_available: true   # laser scan as stand-in for a dense photo reconstruction (labelled)
+  cell_m: 0.05                  # floor-map cell size
+  floor_max_m: 0.08             # geometry below this height counts as floor
+  obstacle_min_m: 0.25          # geometry between these heights blocks walking
+  obstacle_max_m: 1.80          #   (walls, furniture, the body)
+  obstacle_min_points: 3        # points needed in a cell to call it an obstacle
+  fill_unseen_m: 0.6            # unseen cells this close to the floor are assumed walkable
+  clearance_m: 0.20             # half a person's width: paths keep this distance from obstacles
+  min_passage_width_m: 0.45     # narrower doors/windows are not passable
+  closed_entries: assume_closed_afterwards   # closed doors/windows stay possible entries WITH the assumption
+                                # "open at the time, closed afterwards" | exclude
+  window_max_sill_m: 1.20       # a window higher than this above the floor is not climbable
+  window_min_height_m: 0.50
+  target_reach_m: 1.0           # a path may end this far from its target (the body is an obstacle)
+  passes_within_m: 0.5          # exhibits this close to a path are 'passed'
+  key_types: [firearm, sharp_instrument, biological_trace, written_message, drug_or_medication, chemical]
+
+scenarios:                      # Part 2, step 2.4
+  grammar: grammar_v1           # config/scenarios/<grammar>.yaml
+
+llm:                            # Part 1, LLM comparison (scripts/run_llm.py)
+  provider: ollama              # ollama (local, nothing leaves the PC) | openai | anthropic | mock
+  model: qwen2.5:7b-instruct    # an open-weights model that runs on a CPU (about 5 GB)
+  base_url: null                # default per provider; e.g. http://localhost:11434 for Ollama
+  api_key_env: null             # NAME of the environment variable holding a key (cloud providers)
+  temperature: 0                # deterministic as far as the provider allows
+  seed: 1
+  max_tokens: 1500
+  timeout_s: 900                # CPU models can take minutes per scene
+
+reconstruction:
+  # Full path to COLMAP. On Windows use the .bat file, with forward slashes.
+  colmap_bin: D:/Tools/COLMAP/COLMAP-4.1.1-windows-2022-CPU/COLMAP.bat
+  camera_model: SIMPLE_RADIAL   # focal length, principal point, 1 radial distortion term
+  use_gpu: auto                 # auto = use CUDA if this COLMAP build has it; or true / false
+  max_image_size: 3200          # photos are 4160 px; COLMAP default is 3200
+  max_num_features: 8192        # SIFT keypoints per photo
+  matcher: exhaustive_matcher   # every pair (fine for ~25 photos)
+  num_threads: 4                # CPU threads; too many can crash COLMAP (memory)
+  focal_prior: exif             # exif = COLMAP's own guess from EXIF; sensor = computed below
+  features: colmap_sift         # colmap_sift | learned (module C: neural features + LightGlue)
+  learned:                      # used when features = learned
+    extractor: superpoint       # superpoint | aliked | disk
+    max_keypoints: 4096         # keypoints per photo
+    resize: 1600                # long side in px for the network (CPU friendly); keypoints are
+                                # scaled back to full resolution for COLMAP
+    min_match_score: 0.2        # LightGlue confidence threshold per match
+    min_matches_per_pair: 15    # pairs with fewer matches are not passed to COLMAP
+    mask_markers: false         # true = ignore keypoints on evidence markers (needs the 'markers' step)
+    device: auto                # auto = GPU if available, else CPU
+    num_threads: 4
+  extractor: {}                 # extra feature-extraction options (set per variant)
+  matching: {}                  # extra matching options (set per variant)
+  mapper: {}                    # extra COLMAP mapper options (set per variant)
+
+  # Sensor size per camera model (EXIF "Model" field), used when focal_prior = sensor.
+  # The value is a starting point only: COLMAP still refines the focal length.
+  sensors:
+    S60: {long_side_mm: 4.71}   # Cat S60, 13 MP; assumed 1/3.06-inch sensor (4.71 x 3.49 mm)
+
+  # Named experiments. Each variant overrides the settings above; results go to
+  # outputs/<scene>/reconstruction/sparse_<variant>/ so they can be compared.
+  variants:
+    baseline: {}                                 # COLMAP defaults (as an investigator would run it)
+    focal:                                       # + correct focal-length starting value
+      focal_prior: sensor
+    focal_relaxed:                               # + mapper accepts weaker photo connections
+      focal_prior: sensor
+      mapper:
+        Mapper.init_min_num_inliers: 50          # default 100
+        Mapper.abs_pose_min_num_inliers: 15      # default 30
+        Mapper.abs_pose_min_inlier_ratio: 0.15   # default 0.25
+        Mapper.min_num_matches: 10               # default 15
+    hires_relaxed:                               # + full resolution and twice the keypoints
+      focal_prior: sensor
+      max_image_size: 4160                       # use the full 13 MP photo (default 3200)
+      max_num_features: 16384                    # default 8192
+      num_threads: 2                             # full-size photos need more memory per thread
+      mapper:
+        Mapper.init_min_num_inliers: 50
+        Mapper.abs_pose_min_num_inliers: 15
+        Mapper.abs_pose_min_inlier_ratio: 0.15
+        Mapper.min_num_matches: 10
+    affine_relaxed:                              # focal_relaxed + affine-invariant SIFT (default resolution)
+      focal_prior: sensor
+      num_threads: 2
+      extractor:
+        estimate_affine_shape: true              # keypoint shape adapts to oblique views
+        domain_size_pooling: true                # descriptor pooled over several scales
+      matching:
+        guided_matching: true                    # second matching pass along epipolar lines
+      mapper:
+        Mapper.init_min_num_inliers: 50
+        Mapper.abs_pose_min_num_inliers: 15
+        Mapper.abs_pose_min_inlier_ratio: 0.15
+        Mapper.min_num_matches: 10
+    superpoint_relaxed:                          # module C: SuperPoint + LightGlue instead of SIFT
+      features: learned
+      focal_prior: sensor
+      mapper:
+        Mapper.init_min_num_inliers: 50
+        Mapper.abs_pose_min_num_inliers: 15
+        Mapper.abs_pose_min_inlier_ratio: 0.15
+        Mapper.min_num_matches: 10
+    aliked_relaxed:                              # module C: ALIKED + LightGlue (permissive licence)
+      features: learned
+      focal_prior: sensor
+      learned: {extractor: aliked}
+      mapper:
+        Mapper.init_min_num_inliers: 50
+        Mapper.abs_pose_min_num_inliers: 15
+        Mapper.abs_pose_min_inlier_ratio: 0.15
+        Mapper.min_num_matches: 10
+    superpoint_masked:                           # SuperPoint + LightGlue, keypoints on markers ignored
+      features: learned
+      focal_prior: sensor
+      learned: {mask_markers: true}
+      mapper:
+        Mapper.init_min_num_inliers: 50
+        Mapper.abs_pose_min_num_inliers: 15
+        Mapper.abs_pose_min_inlier_ratio: 0.15
+        Mapper.min_num_matches: 10

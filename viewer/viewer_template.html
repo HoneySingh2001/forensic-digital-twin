@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1216; --top:#13171C; --panel:#161A20; --raised:#1D222A; --raised2:#262C35; --line:#2A313B; --line2:#3A4350;
+  --text:#E7EAEE; --soft:#C9D1DA; --muted:#9AA4B1; --canvas:#11151A;
+  --marker:#F5C400; --marker-ink:#1B1F23; --marker-soft:#2A2510; --marker-text:#FFE27A;
+  --ok:#3CC2B5; --ok-bg:#12302D; --ok-text:#7FE0D5; --warn:#F0A04B; --warn-bg:#2A2213; --warn-text:#F0C987;
+  --bad:#F2766B; --bad-bg:#2B1715; --bad-text:#FFB3AB; --door:#4CC38A; --window:#5AA9F5; --info-bg:#12202E; --info-text:#A9D2FA;
+  color-scheme:dark; box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--marker);outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",Consolas,monospace}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--top)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brand h1{margin:0;font-size:18px;font-weight:600;line-height:1.2}
+.seg{display:flex;gap:4px;padding:4px;background:var(--raised);border:1px solid var(--line);border-radius:10px}
+.seg button{min-height:36px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:var(--soft);cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--marker);color:var(--marker-ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--raised);border:1px solid var(--line);color:var(--soft);font-size:13px}
+.chip.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok-text);font-weight:500}
+
+/* layout */
+.main{display:flex;gap:18px;padding:18px 22px;min-height:0}
+.stagecol{flex:999 1 620px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;flex:1;min-height:0;background:var(--canvas);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#gl{display:block;width:100%;height:100%;cursor:grab}
+.stage.measuring #gl{cursor:crosshair}
+aside#panel{flex:1 1 380px;max-width:480px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+
+/* stage overlays */
+.tools{position:absolute;top:12px;left:12px;right:260px;display:flex;flex-wrap:wrap;gap:6px;z-index:5;pointer-events:none}
+.tools button{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--raised);color:var(--text);font-size:13px;cursor:pointer}
+.tools button svg{width:16px;height:16px;fill:none;stroke:var(--soft);stroke-width:1.6}
+.tools button[aria-pressed="true"]{border-color:var(--marker);background:var(--marker-soft);color:var(--marker-text)}
+.tools button[aria-pressed="true"] svg{stroke:var(--marker-text)}
+.banner{position:absolute;top:12px;right:12px;z-index:6;max-width:240px;padding:8px 12px;border-radius:8px;border:1px solid #8A3A33;background:var(--bad-bg);color:var(--bad-text);font-size:13px;font-weight:600}
+.scannote{position:absolute;right:12px;z-index:5;max-width:280px;padding:8px 12px;border-radius:8px;border:1px solid #2E5E8C;background:var(--info-bg);color:var(--info-text);font-size:12px}
+.maplegend{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:12px;max-width:calc(100% - 300px);padding:8px 12px;border-radius:8px;background:rgba(19,23,28,.92);border:1px solid var(--line);font-size:12px;color:var(--soft)}
+.maplegend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.legend,.readout{position:absolute;z-index:5;background:rgba(19,23,28,.94);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+.legend{left:12px;bottom:58px;min-width:220px}
+.legend .bar{height:8px;border-radius:4px;margin:6px 0 2px;background:linear-gradient(90deg,var(--bad),var(--warn),var(--ok))}
+.legend .ends{display:flex;justify-content:space-between;color:var(--muted)}
+.readout{right:12px;bottom:12px;max-width:270px}
+.readout strong{font:600 24px/1.1 "IBM Plex Mono",monospace;display:block;margin-top:2px}
+.pins{position:absolute;inset:0;pointer-events:none;z-index:4}
+.pin{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;min-width:30px;padding:2px 7px;border:0;border-radius:5px;
+  background:var(--marker);color:var(--marker-ink);font:700 14px/1.2 "IBM Plex Sans",Arial,sans-serif;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.pin.selected{transform:translate(-50%,-100%) scale(1.25);z-index:2;box-shadow:0 0 0 3px var(--canvas),0 0 0 5px var(--marker)}
+.pin.dim{opacity:.25}
+.pin.caution{box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--warn)}
+.pin.lit{transform:translate(-50%,-100%) scale(1.3);box-shadow:0 0 0 3px var(--canvas),0 0 0 6px var(--bad);z-index:3}
+.rtag{position:absolute;transform:translate(-50%,-100%);font:700 12px/1 "IBM Plex Sans",Arial,sans-serif;padding:4px 7px;border-radius:5px;color:#0F1216;pointer-events:none;z-index:3}
+.rtag.door{background:var(--door)}.rtag.window{background:var(--window)}.rtag.opening{background:#9AA4B1}
+
+/* playback bar */
+.playbar{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.playbtn{width:46px;height:46px;border-radius:50%;border:0;background:var(--marker);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.playbtn svg{width:18px;height:18px}
+.ghostbtn{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--text);cursor:pointer;font-size:13px}
+.track{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.track input[type=range]{width:100%;accent-color:var(--marker)}
+.segs{position:relative;height:18px;font-size:12px;color:var(--muted)}
+.segs span{position:absolute;white-space:nowrap;transform:translateX(-2px)}
+.segs span.now{color:var(--marker-text);font-weight:600}
+.ptime{font-size:14px;color:var(--soft)}
+
+/* panel */
+.tabs{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+.tabs button[aria-selected="true"]{background:var(--raised2);color:var(--text);font-weight:600}
+.tabpanel{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;flex:1;padding-right:2px}
+.tabpanel[hidden]{display:none}
+.card{padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.card.hl{border-color:var(--marker)}
+.card h2{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card h3{margin:0;font-size:18px;line-height:1.25}
+.sub{color:var(--muted);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.filters button{border:1px solid var(--line2);background:var(--raised);border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer;color:var(--soft)}
+.filters button[aria-pressed="true"]{background:var(--marker);color:var(--marker-ink);border-color:var(--marker)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list button{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px;cursor:pointer;color:var(--text)}
+ul.list button:hover{background:var(--raised)}
+ul.list button[aria-current="true"]{background:var(--raised2);box-shadow:inset 3px 0 0 var(--marker)}
+.tile{display:grid;place-items:center;height:28px;border-radius:5px;background:var(--marker);color:var(--marker-ink);font:700 15px/1 "IBM Plex Sans",Arial,sans-serif}
+.tile.off{background:transparent;color:var(--soft);outline:2px dashed var(--line2);outline-offset:-2px}
+.name{font-weight:600;line-height:1.25}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok-text)} .badge.warn{background:var(--warn-bg);color:var(--warn-text)} .badge.bad{background:var(--bad-bg);color:var(--bad-text)}
+.detail .head{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;margin-bottom:12px}
+.detail .tile{height:44px;font-size:24px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:14px}
+dt{color:var(--muted)} dd{margin:0}
+.advice{display:flex;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn-text);font-size:13px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumbs button{position:relative;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:zoom-in;background:var(--raised);aspect-ratio:1}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .tag{position:absolute;left:4px;bottom:4px;font-size:11px;background:rgba(0,0,0,.7);color:#fff;padding:1px 6px;border-radius:3px}
+.note{font-size:13px;color:var(--soft)} .note p{margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.kpi b{display:block;font:600 26px/1.2 "IBM Plex Mono",monospace;margin:2px 0}
+.kpi span{font-size:12px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:40px 1fr 70px;gap:8px 10px;align-items:center;font-size:13px}
+.bars .bt{height:10px;border-radius:5px;background:var(--line)} .bars .bf{height:10px;border-radius:5px}
+.best{display:grid;grid-template-columns:1fr 56px;gap:5px 12px;align-items:center;font-size:14px}
+.best .bt{grid-column:1/3;height:8px;border-radius:4px;background:var(--line);margin-bottom:6px}
+.best .bf{height:8px;border-radius:4px}
+.cnt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.cnt span{padding:3px 10px;border-radius:999px;background:var(--raised);color:var(--soft);font-size:12px}
+.cnt span.ok{background:var(--ok-bg);color:var(--ok-text)} .cnt span.bad{background:var(--bad-bg);color:var(--bad-text)}
+.tie{margin:0 0 10px;padding:9px 12px;border-radius:8px;background:var(--raised);color:var(--soft);font-size:13px}
+ol.steps{margin:6px 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px;counter-reset:s}
+ol.steps li{display:flex;gap:10px;padding:6px 10px;margin:0 -10px;border-radius:8px;color:var(--soft);counter-increment:s}
+ol.steps li::before{content:counter(s,decimal-leading-zero);font-family:"IBM Plex Mono",monospace;color:var(--muted)}
+ol.steps li.now{background:var(--marker-soft);color:#FFF3C4} ol.steps li.now::before{color:var(--marker-text)}
+.tablewrap{overflow-x:auto}
+table.evtab{width:100%;border-collapse:collapse;font-size:13px}
+table.evtab td{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top}
+table.evtab td:first-child{padding-left:0}
+.mk{display:inline-block;min-width:28px;padding:1px 6px;border-radius:4px;background:var(--marker);color:var(--marker-ink);font-weight:700;text-align:center}
+.st-explained{color:var(--ok-text)}.st-weak{color:var(--soft)}.st-contradicted{color:var(--bad-text);font-weight:700}.st-unexplained{color:var(--muted);font-style:italic}
+.roomform{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:14px;margin-bottom:10px}
+.roomform input,.roomform select{background:var(--raised);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;width:100%}
+.roombtns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.roombtns button{border:1px solid var(--line2);background:var(--raised);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+.roombtns button:disabled{opacity:.45;cursor:default}
+.roombtns button.primary{background:var(--marker);color:var(--marker-ink);border-color:var(--marker);font-weight:600}
+.roomstatus{font-size:14px;padding:9px 12px;border-radius:8px;background:var(--raised);margin-bottom:10px}
+footer.foot{padding:10px 22px 16px;font-size:12px;color:#8A95A3;display:flex;flex-wrap:wrap;gap:6px 20px}
+.lightbox{position:fixed;inset:0;z-index:20;background:rgba(5,7,9,.92);display:none;align-items:center;justify-content:center;padding:20px}
+.lightbox.open{display:flex}
+.lightbox figure{margin:0;max-width:min(92vw,1100px);color:var(--text);text-align:center}
+.lightbox img{max-width:100%;max-height:76vh;display:block;margin:auto;border-radius:6px}
+.lightbox figcaption{margin-top:8px;font-size:14px;color:var(--soft)}
+.lightbox .bar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px}
+.lightbox .bar button{background:var(--raised);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:7px 14px;cursor:pointer}
+.lightbox .bar button.primary{background:var(--marker);color:var(--marker-ink);border-color:var(--marker);font-weight:600}
+.lightbox .bar button:disabled{opacity:.4;cursor:default}
+@media (max-width:900px){.app{height:auto}.main{flex-wrap:wrap;padding:12px}.stage{min-height:60vh;flex:none}.tabpanel{overflow:visible}.tools{right:12px}.banner{top:auto;bottom:12px}aside#panel{max-width:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#F5C400" stroke-width="2"/><path d="M15 2v7M15 21v7M2 15h7M21 15h7" stroke="#F5C400" stroke-width="2"/><circle cx="15" cy="15" r="2.5" fill="#F5C400"/></svg>
+      <div><small>Forensic Digital Twin</small><h1 id="title"></h1></div>
+    </div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="b3d" aria-pressed="true">3D view</button>
+      <button id="bplan" aria-pressed="false">Floor plan</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <div class="main">
+    <section class="stagecol" aria-label="Scene">
+      <div class="stage" id="stage">
+        <canvas id="gl" aria-label="3D view of the scene. Drag to rotate, scroll to zoom, right-drag to move."></canvas>
+        <div class="pins" id="pins"></div>
+        <div class="tools" role="toolbar" aria-label="View tools">
+          <button id="bmeasure" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12L12 2M3 9l2 2M6 6l2 2M9 3l2 2"/></svg>Measure</button>
+          <button id="bpaths" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13c3 0 3-5 6-5s3-5 6-5" stroke-dasharray="3 2"/></svg>Paths</button>
+          <button id="bscen" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l9 5-9 5z"/></svg>Scenarios</button>
+          <button id="bscan" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6-3 6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg>Laser scan</button>
+          <button id="bcams" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h8v7H2zM10 7l4-2v7l-4-2"/></svg>Photo positions</button>
+          <button id="brel" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11"/></svg>Reliability</button>
+          <button id="bannot" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V3h7v11M10 8h1"/></svg>Annotate room</button>
+          <button id="breset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/></svg>Reset view</button>
+        </div>
+        <div class="banner" id="banner" hidden></div>
+        <div class="scannote" id="scannote" hidden></div>
+        <div class="maplegend" id="maplegend"></div>
+        <div class="legend" id="legend" hidden>Reconstruction reliability<div class="bar"></div>
+          <div class="ends"><span>few photos / poor fit</span><span>many photos</span></div></div>
+        <div class="readout" id="readout" hidden></div>
+      </div>
+      <div class="playbar" id="playbar" hidden>
+        <button class="playbtn" id="scenplay" aria-label="Play"><svg viewBox="0 0 18 18" aria-hidden="true"><path id="playicon" d="M5 3l10 6-10 6z" fill="#1B1F23"/></svg></button>
+        <button class="ghostbtn" id="scenrestart">Restart</button>
+        <div class="track">
+          <input type="range" id="scenslider" min="0" max="1000" value="0" aria-label="Timeline">
+          <div class="segs" id="scensegs"></div>
+        </div>
+        <span class="ptime mono" id="scentime">00:00 / 00:00</span>
+      </div>
+    </section>
+
+    <aside id="panel" aria-label="Details">
+      <nav class="tabs" role="tablist" aria-label="Panels">
+        <button role="tab" data-tab="evidence" aria-selected="true">Evidence</button>
+        <button role="tab" data-tab="scenarios" aria-selected="false" hidden>Scenarios</button>
+        <button role="tab" data-tab="room" aria-selected="false">Room</button>
+        <button role="tab" data-tab="accuracy" aria-selected="false">Accuracy</button>
+      </nav>
+
+      <div class="tabpanel" id="tab-evidence" role="tabpanel">
+        <section class="card detail" id="detail"><h2>Selected evidence</h2>
+          <p class="sub">Choose a numbered marker in the scene or in the list.</p></section>
+        <section class="card" id="attention"></section>
+        <section class="card"><h2>Evidence inventory</h2>
+          <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+          <ul class="list" id="list"></ul></section>
+      </div>
+
+      <div class="tabpanel" id="tab-scenarios" role="tabpanel" hidden>
+        <section class="card" id="scenbestcard"><h2>Best score per explanation</h2><div class="best" id="scenbest"></div>
+          <p class="sub" id="scennote" style="margin:8px 0 0"></p></section>
+        <section class="card hl" id="scendetail"></section>
+        <section class="card"><h2>All scenarios</h2><ul class="list" id="scenlist"></ul></section>
+        <section id="scensec" hidden></section>
+      </div>
+
+      <div class="tabpanel" id="tab-room" role="tabpanel" hidden>
+        <section class="card" id="roomsec">
+          <h2>Room annotation</h2>
+          <div class="roomstatus" id="roomstatus">Switch on “Laser scan” if available, then click “Annotate room” and the two lower corners of a door or window.</div>
+          <div class="roomform">
+            <label for="rkind">Kind</label><select id="rkind"><option value="door">door</option><option value="window">window</option><option value="opening">opening (no door)</option></select>
+            <label for="rstate">State</label><select id="rstate"><option value="unknown">unknown</option><option value="open">open</option><option value="closed">closed</option></select>
+            <label for="rsill">Bottom above floor (m)</label><input id="rsill" type="number" step="0.05" min="0" value="0">
+            <label for="rheight">Height (m)</label><input id="rheight" type="number" step="0.05" min="0.1" value="2.0">
+            <label for="rnote">Note</label><input id="rnote" type="text" placeholder="e.g. state seen in photo IMG_...">
+          </div>
+          <div class="roombtns"><button id="rupdate" disabled>Apply to selected</button><button id="rdelete" disabled>Delete selected</button><button id="rcancel">Cancel corner</button></div>
+          <ul class="list" id="roomlist"></ul>
+          <div class="roomform" style="margin-top:10px"><label for="rannotator">Annotator</label><input id="rannotator" type="text" placeholder="your name"></div>
+          <div class="roombtns"><button class="primary" id="rsave">Download room file</button></div>
+          <p class="sub">Save the file as <code>data\<span class="scid"></span>\annotations\room.json</code> and rebuild the viewer.</p>
+        </section>
+      </div>
+
+      <div class="tabpanel" id="tab-accuracy" role="tabpanel" hidden>
+        <div class="kpis" id="acckpis"></div>
+        <section class="card" id="accbarscard"><h2>Error per marker (leave-one-out)</h2><div class="bars" id="accbars"></div>
+          <p class="sub" id="accnote" style="margin:10px 0 0"></p></section>
+        <section class="card note" id="about"></section>
+      </div>
+    </aside>
+  </div>
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="bar"><button class="primary" id="lbpose">Show photo position</button><button id="lbclose">Close</button></div>
+  <figure><img id="lbimg" alt=""><figcaption id="lbcap"></figcaption></figure>
+</div>
+<script>__THREE__</script>
+<script>__ORBIT__</script>
+<script>
+const PKG = __PAYLOAD__;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+const fmtM = v => v < 1 ? `${(v*100).toFixed(0)} cm` : `${v.toFixed(2)} m`;
+const CAT = c => (c||"other").replace(/_/g," ").replace(/^./,x=>x.toUpperCase());
+const STATUS = {located:["Located","ok"], located_weak_geometry:["Located (uncertain depth)","warn"],
+  one_view_only:["Not located: one photo","bad"], not_in_registered_photos:["Not located: photos not connected","bad"],
+  views_disagree:["Not located: photos disagree","bad"], never_detected:["Not found in photos","bad"]};
+
+$("title").textContent = `Scene ${PKG.scene}${PKG.description ? " · " + PKG.description : ""}`;
+const nLoc = PKG.evidence.filter(e=>e.position).length, nReg = PKG.photos.filter(p=>p.registered).length;
+(function(){const c=$("chips"),v=PKG.validation;
+  const add=(t,cls)=>{const s=document.createElement("span");s.className="chip"+(cls?" "+cls:"");s.textContent=t;c.appendChild(s)};
+  if(v&&v.marker_error_m)add(`✓ Validated · median ${(v.marker_error_m.median*100).toFixed(1)} cm`,"ok");
+  add(`${nLoc} of ${PKG.evidence.length} exhibits located`);
+  add(`${nReg} of ${PKG.photos.length} photos placed`);})();
+$("foot").textContent=`Metres, floor at height 0 · scale from the evidence markers · photos referenced by SHA-256 · model “${PKG.model_variant}”, marker numbers: ${PKG.id_source==="ocr"?"automatic reading":"hand labels"} · generated ${PKG.created_utc}`;
+function showTab(name){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
+  ["evidence","scenarios","room","accuracy"].forEach(t=>{$("tab-"+t).hidden=t!==name;});
+  if(name==="scenarios"&&typeof enterScenarios==="function")enterScenarios();
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+// ---------- three.js scene (scene frame: x, y horizontal, z up, metres -> three: x, z, -y) -------
+const canvas=$("gl"), stage=$("stage");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(55,1,0.02,200);
+const controls=new THREE.OrbitControls(camera,canvas); controls.enableDamping=!reduceMotion; controls.dampingFactor=0.12;
+const V=(p)=>new THREE.Vector3(p[0],p[2],-p[1]);
+
+function cloud(block,size){
+  const xyz=new Int32Array(b64(block.xyz_mm)), rgb=new Uint8Array(b64(block.rgb)), n=block.n;
+  const pos=new Float32Array(n*3), col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[3*i]=xyz[3*i]/1000;pos[3*i+1]=xyz[3*i+2]/1000;pos[3*i+2]=-xyz[3*i+1]/1000;
+    col[3*i]=rgb[3*i]/255;col[3*i+1]=rgb[3*i+1]/255;col[3*i+2]=rgb[3*i+2]/255;}
+  const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  g.setAttribute("color",new THREE.BufferAttribute(col.slice(),3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size,vertexColors:true})); pts.userData.rgb=col; return pts;
+}
+const recon=cloud(PKG.points,0.022); scene.add(recon);
+const relv=new Uint8Array(b64(PKG.points.reliability));
+let scanCloud=null;
+if(PKG.scan){scanCloud=cloud(PKG.scan,0.011);scanCloud.visible=false;scene.add(scanCloud);$("bscan").hidden=false;}
+
+// floor grid (1 m) for orientation
+const grid=new THREE.GridHelper(20,20,0x888888,0x888888); grid.material.opacity=0.18; grid.material.transparent=true; scene.add(grid);
+
+// cameras as small pyramids
+const camGroup=new THREE.Group(); scene.add(camGroup);
+const CAMS=PKG.cameras;
+for(const [name,c] of Object.entries(CAMS)){
+  const o=V(c.center), f=V(c.forward).normalize(), u=V(c.up).normalize(), r=new THREE.Vector3().crossVectors(f,u).normalize();
+  const d=0.25,w=0.12,h=0.09, base=o.clone().addScaledVector(f,d);
+  const cn=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>base.clone().addScaledVector(r,a*w).addScaledVector(u,b*h));
+  const segs=[]; cn.forEach((p,i)=>{segs.push(o,p,p,cn[(i+1)%4])});
+  const g=new THREE.BufferGeometry().setFromPoints(segs);
+  const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x3b82c4})); l.userData.photo=name; camGroup.add(l);
+}
+
+// ---------- evidence pins -----------------------------------------------------------------------
+const pinsEl=$("pins"), stems=[];
+const EV=PKG.evidence.slice().sort((a,b)=>a.marker-b.marker);
+EV.forEach(e=>{
+  if(!e.position) return;
+  e.v=V(e.position); e.top=V([e.position[0],e.position[1],e.position[2]+0.32]);
+  const s=new THREE.Line(new THREE.BufferGeometry().setFromPoints([e.v,e.top]),new THREE.LineBasicMaterial({color:0xF5C400}));
+  scene.add(s); stems.push(s);
+  const b=document.createElement("button"); b.className="pin"+(e.advice?" caution":""); b.textContent=e.marker;
+  b.setAttribute("aria-label",`Marker ${e.marker}: ${e.description.en||""}`);
+  b.addEventListener("click",ev=>{ev.stopPropagation();select(e.marker,true)}); pinsEl.appendChild(b); e.el=b;
+});
+const body=EV.find(e=>e.category==="body"&&e.position);
+
+// ---------- view handling ---------------------------------------------------------------------
+const located=EV.filter(e=>e.position);
+const center=new THREE.Vector3(); located.forEach(e=>center.add(e.v)); if(located.length)center.divideScalar(located.length);
+let plan=false, flight=null;
+function fly(toPos,toTarget){ if(reduceMotion){camera.position.copy(toPos);controls.target.copy(toTarget);controls.update();return}
+  flight={p0:camera.position.clone(),t0:controls.target.clone(),p1:toPos.clone(),t1:toTarget.clone(),start:performance.now()};}
+function setView(kind){
+  camGroup.children.forEach(l=>l.visible=true);
+  plan=kind==="plan"; $("b3d").setAttribute("aria-pressed",String(!plan)); $("bplan").setAttribute("aria-pressed",String(plan));
+  controls.maxPolarAngle=plan?0.0001:Math.PI*0.49; controls.minPolarAngle=0;
+  fly(plan?center.clone().add(new THREE.Vector3(0,7,0.001)):center.clone().add(new THREE.Vector3(-2.4,3.0,3.2)),center);
+}
+function photoPose(name){
+  const c=CAMS[name]; if(!c) return;
+  controls.maxPolarAngle=Math.PI; plan=false; $("b3d").setAttribute("aria-pressed","true"); $("bplan").setAttribute("aria-pressed","false");
+  camGroup.children.forEach(l=>l.visible=l.userData.photo!==name);
+  const o=V(c.center), f=V(c.forward).normalize(); fly(o, o.clone().addScaledVector(f,1.5)); camera.fov=Math.min(70,Math.max(40,c.fov_y_deg));camera.updateProjectionMatrix();
+}
+
+// ---------- panel ----------------------------------------------------------------------------
+const CATS=[...new Set(EV.map(e=>e.category))]; let activeCat=null, selected=null;
+function badge(e){const [t,k]=STATUS[e.status]||[e.status,"warn"];return `<span class="badge ${e.advice&&k==="ok"?"warn":k}">${t}</span>`}
+function renderFilters(){const f=$("filters");f.innerHTML="";
+  [["All",null],...CATS.map(c=>[CAT(c),c])].forEach(([lab,val])=>{const b=document.createElement("button");b.textContent=lab;
+    b.setAttribute("aria-pressed",String(activeCat===val));b.onclick=()=>{activeCat=val;renderFilters();renderList();dimPins()};f.appendChild(b)});}
+function renderList(){const ul=$("list");ul.innerHTML="";
+  EV.filter(e=>!activeCat||e.category===activeCat).forEach(e=>{
+    const li=document.createElement("li"),b=document.createElement("button");
+    b.innerHTML=`<span class="tile${e.position?"":" off"}">${e.marker}</span><span><span class="name"></span><br><span class="sub"></span></span>${badge(e)}`;
+    b.querySelector(".name").textContent=e.description.en||e.description.fr||"";b.querySelector(".sub").textContent=CAT(e.category);
+    if(selected===e.marker)b.setAttribute("aria-current","true"); b.onclick=()=>select(e.marker,true); li.appendChild(b); ul.appendChild(li)});}
+function dimPins(){EV.forEach(e=>{if(!e.el)return;e.el.classList.toggle("dim",!!activeCat&&e.category!==activeCat);e.el.classList.toggle("selected",e.marker===selected)})}
+function select(m,move){
+  if(move&&!measuring)showTab("evidence");
+  selected=m; const e=EV.find(x=>x.marker===m), d=$("detail");
+  const dist=(e.position&&body&&body!==e)?Math.hypot(e.position[0]-body.position[0],e.position[1]-body.position[1]):null;
+  d.innerHTML=`<h2>Selected evidence</h2><div class="head"><span class="tile${e.position?"":" off"}">${e.marker}</span><div><h3></h3><span class="sub"></span></div></div>
+    <dl><dt>Status</dt><dd>${badge(e)}</dd><dt>Inventory (EN)</dt><dd class="en"></dd><dt>Inventory (FR)</dt><dd class="fr"></dd>
+    ${e.position?`<dt>Height above floor</dt><dd>${fmtM(Math.max(0,e.height_m))}</dd>`:""}
+    ${dist!==null?`<dt>Distance to body</dt><dd>${fmtM(dist)} (horizontal)</dd>`:""}
+    ${e.position?`<dt>Located from</dt><dd>${e.views_used.length} photos, ${e.reproj_px} px agreement</dd>`:""}
+    <dt>Shown in</dt><dd>${e.photos.length} photo${e.photos.length===1?"":"s"}</dd></dl>
+    ${e.advice?`<p class="advice"><span></span></p>`:""}<div class="thumbs"></div>`;
+  d.querySelector("h3").textContent=e.description.en||"";d.querySelector(".sub").textContent=CAT(e.category);
+  d.querySelector(".en").textContent=e.description.en||"–";d.querySelector(".fr").textContent=e.description.fr||"–";
+  if(e.advice)d.querySelector(".advice span").textContent=e.advice;
+  const th=d.querySelector(".thumbs");
+  e.photos.forEach(name=>{const p=PKG.photos.find(x=>x.name===name);if(!p)return;const b=document.createElement("button"),im=document.createElement("img");
+    im.src=p.src;im.alt=`${name}, showing marker ${e.marker}`;b.appendChild(im);
+    const tag=document.createElement("span");tag.className="tag";tag.textContent=p.registered?"placed in 3D":"not placed";b.appendChild(tag);
+    b.onclick=()=>openPhoto(name,e);th.appendChild(b)});
+  renderList();dimPins();
+  if(move&&e.position){const off=plan?new THREE.Vector3(0,2.6,0.001):new THREE.Vector3(-1.4,1.9,2.3);fly(e.v.clone().add(off),e.v);$("tab-evidence").scrollTop=0}
+}
+let lbPhoto=null;
+function openPhoto(name,e){const p=PKG.photos.find(x=>x.name===name);lbPhoto=name;
+  $("lbimg").src=p.src;$("lbimg").alt=name;$("lbcap").textContent=`${name}${p.datetime?", taken "+p.datetime:""}${e?`. Marker ${e.marker}: ${e.description.en||""}.`:""} ${p.registered?"":"(This photo could not be placed in 3D.)"}`;
+  $("lbpose").disabled=!p.registered;$("lightbox").classList.add("open");$("lbclose").focus();}
+$("lbclose").onclick=()=>$("lightbox").classList.remove("open");
+$("lbpose").onclick=()=>{$("lightbox").classList.remove("open");photoPose(lbPhoto)};
+$("lightbox").onclick=ev=>{if(ev.target.id==="lightbox")$("lightbox").classList.remove("open")};
+addEventListener("keydown",ev=>{if(ev.key==="Escape")$("lightbox").classList.remove("open")});
+
+// attention list (recapture advice)
+(function(){const a=$("attention"),items=EV.filter(e=>e.advice);
+  if(!items.length){a.innerHTML=`<h2>Needs attention</h2><p class="sub">Every inventory item was located with good agreement.</p>`;return}
+  a.innerHTML=`<h2>Needs attention (${items.length})</h2><ul class="list"></ul>`;const ul=a.querySelector("ul");
+  items.forEach(e=>{const li=document.createElement("li"),b=document.createElement("button");
+    b.innerHTML=`<span class="tile${e.position?"":" off"}">${e.marker}</span><span><span class="name"></span><br><span class="sub"></span></span>${badge(e)}`;
+    b.querySelector(".name").textContent=e.description.en||"";b.querySelector(".sub").textContent=e.advice.split(". ")[0]+".";b.onclick=()=>select(e.marker,true);li.appendChild(b);ul.appendChild(li)});})();
+
+// about section
+(function(){const s=PKG.scale,v=PKG.validation,nReg=PKG.photos.filter(p=>p.registered).length;
+  let h=`<h2>About this reconstruction</h2>
+  <p>Built from ${PKG.photos.length} documentation photos; ${nReg} could be placed in 3D. Positions are in metres, with the floor at height 0.</p>
+  <p>Scale from the evidence markers (assumed width ${(s.assumed_marker_width_m*100).toFixed(1)} cm). Spread between markers: ${s.spread_pct[0]} % to +${s.spread_pct[1]} %.</p>`;
+  if(v)h+=`<p><strong>Validation against the laser scan</strong> (reference: ${v.reference}): evidence position error median ${(v.marker_error_m.median*100).toFixed(1)} cm, max ${(v.marker_error_m.max*100).toFixed(1)} cm; scale error ${v.scale_error_pct} %; distances between items median ${v.distance_error_pct?v.distance_error_pct.median.toFixed(1):"–"} %.</p>`;
+  h+=`<p>Original photos are referenced by SHA-256 fingerprint; generated ${PKG.created_utc} from model “${PKG.model_variant}”, marker numbers: ${PKG.id_source==="ocr"?"automatic reading":"hand labels"}.</p>`;
+  $("about").innerHTML=h;
+  const k=$("acckpis");
+  if(!v){k.innerHTML=`<div class="kpi" style="grid-column:1/3"><span>No laser-scan validation for this scene</span><b style="font-size:18px">–</b><span>positions come from the photos only</span></div>`;
+    $("accbarscard").hidden=true;return;}
+  const kpi=(label,val,sub)=>`<div class="kpi"><span>${label}</span><b>${val}</b><span>${sub}</span></div>`;
+  const sf=v.surface_m;
+  k.innerHTML=kpi("Evidence position error",`${(v.marker_error_m.median*100).toFixed(1)} cm`,`median, ${v.marker_error_m.n||""} markers`)+
+    kpi("Surface deviation",sf?`${(sf.median*100).toFixed(1)} cm`:"–",sf&&sf.within_2cm_pct!=null?`median, ${Math.round(sf.within_2cm_pct)} % within 2 cm`:"median")+
+    kpi("Scale error",v.scale_error_pct!=null?`${v.scale_error_pct>0?"+":""}${(+v.scale_error_pct).toFixed(1)} %`:"–",`assumed marker width ${(s.assumed_marker_width_m*100).toFixed(1)} cm`)+
+    kpi("Distances between items",v.distance_error_pct?`${v.distance_error_pct.median.toFixed(1)} %`:"–","median error");
+  const ms=(v.markers||[]).filter(m=>m.loo_error_m!=null).sort((a,b)=>a.loo_error_m-b.loo_error_m);
+  if(!ms.length){$("accbarscard").hidden=true;return;}
+  const mx=Math.max(...ms.map(m=>m.loo_error_m),0.05);
+  $("accbars").innerHTML=ms.map(m=>`<span class="mk">${m.marker}</span><div class="bt"><div class="bf" style="width:${Math.max(3,100*m.loo_error_m/mx).toFixed(0)}%;background:${m.loo_error_m>0.05?"var(--bad)":"var(--ok)"}"></div></div><span class="mono" style="text-align:right">${(m.loo_error_m*100).toFixed(1)} cm</span>`).join("");
+  const out=ms.filter(m=>m.loo_error_m>0.05).map(m=>m.marker);
+  $("accnote").textContent=`Each marker is predicted from the alignment on all OTHER markers and compared with its position in the laser scan (reference: ${v.reference}).`+(out.length?` Above 5 cm: marker${out.length>1?"s":""} ${out.join(", ")}.`:"");
+})();
+
+// ---------- measuring --------------------------------------------------------------------------
+let measuring=false,mpts=[],mobjs=[]; const ray=new THREE.Raycaster(); ray.params.Points.threshold=0.04;
+function clearM(){mobjs.forEach(o=>scene.remove(o));mobjs=[];mpts=[]}
+function setMeasure(on){if(on&&typeof annot!=="undefined"&&annot)setAnnot(false);measuring=on;$("bmeasure").setAttribute("aria-pressed",String(on));stage.classList.toggle("measuring",on);clearM();
+  $("readout").hidden=!on;if(on)$("readout").textContent="Click a first point (on the points, or on an evidence pin).";}
+function addPoint(p){if(mpts.length===2)clearM();mpts.push(p.clone());
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.03,14,10),new THREE.MeshBasicMaterial({color:css("--marker")}));m.position.copy(p);scene.add(m);mobjs.push(m);
+  if(mpts.length===1){$("readout").textContent="Now click a second point.";return}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mpts),new THREE.LineBasicMaterial({color:css("--marker")}));scene.add(l);mobjs.push(l);
+  const d=mpts[0].distanceTo(mpts[1]);const unc=Math.max(Math.abs(PKG.scale.spread_pct[0]),Math.abs(PKG.scale.spread_pct[1]));
+  $("readout").innerHTML=`Distance<strong>${fmtM(d)}</strong><span class="sub">scale uncertainty about ±${unc.toFixed(0)} %. Click again to start a new measurement.</span>`;}
+EV.forEach(e=>{if(e.el)e.el.addEventListener("click",()=>{if(measuring)addPoint(e.v)})});
+let down=null; canvas.addEventListener("pointerdown",ev=>{down=[ev.clientX,ev.clientY]});
+canvas.addEventListener("pointerup",ev=>{if(!measuring||!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>5)return;
+  const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(ev.clientX-r.left)/r.width*2-1,y:-(ev.clientY-r.top)/r.height*2+1},camera);
+  const targets=[recon];if(scanCloud&&scanCloud.visible)targets.push(scanCloud);
+  const hit=ray.intersectObjects(targets)[0];if(!hit){$("readout").textContent="No point there - click on the points.";return}addPoint(hit.point)});
+
+// ---------- layers ----------------------------------------------------------------------------
+let relOn=false;
+function paintRel(){const col=recon.geometry.attributes.color.array,base=recon.userData.rgb;
+  const bad=new THREE.Color(css("--bad")),warn=new THREE.Color(css("--warn")),ok=new THREE.Color(css("--ok")),c=new THREE.Color();
+  for(let i=0;i<PKG.points.n;i++){if(!relOn){col[3*i]=base[3*i];col[3*i+1]=base[3*i+1];col[3*i+2]=base[3*i+2];continue}
+    const t=relv[i]/255;c.copy(t<.5?bad:warn).lerp(t<.5?warn:ok,t<.5?t*2:(t-.5)*2);col[3*i]=c.r;col[3*i+1]=c.g;col[3*i+2]=c.b}
+  recon.geometry.attributes.color.needsUpdate=true;}
+$("brel").onclick=()=>{relOn=!relOn;$("brel").setAttribute("aria-pressed",String(relOn));$("legend").hidden=!relOn;paintRel()};
+$("bcams").onclick=()=>{camGroup.visible=!camGroup.visible;$("bcams").setAttribute("aria-pressed",String(camGroup.visible))};
+const devGroup=new THREE.Group();devGroup.visible=false;scene.add(devGroup);
+(PKG.validation&&PKG.validation.markers||[]).forEach(m=>{
+  const e=EV.find(x=>x.marker===m.marker);if(!e||!e.v||!m.ref_position_m)return;
+  const r=V(m.ref_position_m);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.035,0.05,24),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.copy(r);ring.position.y+=0.01;devGroup.add(ring);
+  devGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([e.v,r]),new THREE.LineBasicMaterial({color:0xFF8A7A})));
+});
+$("bscan").onclick=()=>{if(!scanCloud)return;scanCloud.visible=!scanCloud.visible;devGroup.visible=scanCloud.visible;
+  $("bscan").setAttribute("aria-pressed",String(scanCloud.visible));$("scannote").hidden=!scanCloud.visible;placeNotes();buildLegend();};
+if(PKG.scan)$("scannote").textContent=`Validation layer: laser scan, ${PKG.scan.n.toLocaleString("en")} points. Not available in a real case – used only to measure accuracy. White rings: scan reference of each marker; red lines: deviation (true scale).`;
+$("b3d").onclick=()=>setView("3d");$("bplan").onclick=()=>setView("plan");$("breset").onclick=()=>setView(plan?"plan":"3d");
+$("bmeasure").onclick=()=>setMeasure(!measuring);
+
+// ---------- room annotation (doors, windows) ---------------------------------------------------------
+const roomGroup=new THREE.Group(); scene.add(roomGroup);
+let annot=false, pendingCorner=null, pendingMark=null, selectedEl=null;
+let ROOM=(PKG.room&&PKG.room.elements)?PKG.room.elements.map(e=>Object.assign({},e)):[];
+document.querySelectorAll(".scid").forEach(x=>x.textContent=PKG.scene);
+if(PKG.room&&PKG.room.annotator)$("rannotator").value=PKG.room.annotator;
+const KIND_DEF={door:{sill:0,h:2.0},window:{sill:0.9,h:1.2},opening:{sill:0,h:2.0}};
+$("rkind").onchange=()=>{const d=KIND_DEF[$("rkind").value];$("rsill").value=d.sill;$("rheight").value=d.h;};
+function nextId(kind){const p={door:"D",window:"W",opening:"O"}[kind];let i=1;while(ROOM.some(e=>e.id===p+i))i++;return p+i;}
+function formVals(){return{kind:$("rkind").value,state:$("rstate").value,sill_m:Math.max(0,parseFloat($("rsill").value)||0),
+  height_m:Math.max(0.1,parseFloat($("rheight").value)||1),note:$("rnote").value.trim()};}
+function drawRoom(){
+  while(roomGroup.children.length)roomGroup.remove(roomGroup.children[0]);
+  document.querySelectorAll(".rtag").forEach(t=>t.remove());
+  ROOM.forEach(el=>{
+    const z0=el.sill_m,z1=el.sill_m+el.height_m;
+    const c={door:0x4CC38A,window:0x5AA9F5,opening:0x9AA4B1}[el.kind];
+    const pts=[V([el.p1[0],el.p1[1],z0]),V([el.p2[0],el.p2[1],z0]),V([el.p2[0],el.p2[1],z1]),V([el.p1[0],el.p1[1],z1]),V([el.p1[0],el.p1[1],z0])];
+    roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:c})));
+    if(el.state!=="open"){                      // closed or unknown: translucent panel
+      const g=new THREE.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[0],pts[2],pts[3]]);
+      const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:el.state==="closed"?0.35:0.15,side:THREE.DoubleSide,depthWrite:false}));
+      roomGroup.add(m);}
+    const tag=document.createElement("span");tag.className="rtag "+el.kind;
+    tag.textContent=`${el.id} ${el.state}`;pinsEl.appendChild(tag);
+    el._tag=tag;el._top=V([(el.p1[0]+el.p2[0])/2,(el.p1[1]+el.p2[1])/2,z1]);
+  });
+  renderRoomList();
+  if(typeof buildLegend==="function"&&document.getElementById("maplegend"))try{buildLegend()}catch(e){}
+}
+function renderRoomList(){
+  const ul=$("roomlist");ul.innerHTML="";
+  ROOM.forEach(el=>{const li=document.createElement("li"),b=document.createElement("button");
+    b.innerHTML=`<span class="tile off">${el.id}</span><span><span class="name"></span><br><span class="sub"></span></span><span class="badge ${el.state==="open"?"warn":"ok"}">${el.state}</span>`;
+    b.querySelector(".name").textContent=`${el.kind}, ${el.width_m.toFixed(2)} m wide`;
+    b.querySelector(".sub").textContent=`bottom ${el.sill_m.toFixed(2)} m, height ${el.height_m.toFixed(2)} m${el.note?" · "+el.note:""}`;
+    if(selectedEl===el.id)b.setAttribute("aria-current","true");
+    b.onclick=()=>{selectedEl=el.id;$("rkind").value=el.kind;$("rstate").value=el.state;$("rsill").value=el.sill_m;
+      $("rheight").value=el.height_m;$("rnote").value=el.note||"";$("rupdate").disabled=false;$("rdelete").disabled=false;renderRoomList();};
+    li.appendChild(b);ul.appendChild(li);});
+}
+function roomStatus(t){$("roomstatus").textContent=t;}
+function setAnnot(on){
+  annot=on;$("bannot").setAttribute("aria-pressed",String(on));
+  stage.classList.toggle("measuring",on||measuring);
+  if(on&&measuring)setMeasure(false);
+  if(on){showTab("room");roomStatus("Click the first lower corner of a door or window (on the floor or wall).");}
+  clearPending();
+}
+function clearPending(){pendingCorner=null;if(pendingMark){scene.remove(pendingMark);pendingMark=null;}}
+$("bannot").onclick=()=>setAnnot(!annot);
+$("rcancel").onclick=()=>{clearPending();roomStatus("Corner cancelled. Click the first lower corner again.");};
+$("rupdate").onclick=()=>{const el=ROOM.find(e=>e.id===selectedEl);if(!el)return;const v=formVals();
+  if(v.kind!==el.kind)el.id=nextId(v.kind);Object.assign(el,v);selectedEl=el.id;drawRoom();roomStatus(`${el.id} updated.`);};
+$("rdelete").onclick=()=>{ROOM=ROOM.filter(e=>e.id!==selectedEl);selectedEl=null;$("rupdate").disabled=true;$("rdelete").disabled=true;drawRoom();};
+canvas.addEventListener("pointerup",ev=>{
+  if(!annot||!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>5)return;
+  const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(ev.clientX-r.left)/r.width*2-1,y:-(ev.clientY-r.top)/r.height*2+1},camera);
+  const targets=[recon];if(scanCloud&&scanCloud.visible)targets.push(scanCloud);
+  const hit=ray.intersectObjects(targets)[0];if(!hit){roomStatus("No point there - click on the points (switch on the laser scan layer to see walls).");return}
+  const p=[hit.point.x,-hit.point.z,hit.point.y];               // three.js -> scene frame (x, y, z up)
+  if(!pendingCorner){pendingCorner=p;pendingMark=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,8),new THREE.MeshBasicMaterial({color:css("--marker")}));
+    pendingMark.position.copy(hit.point);scene.add(pendingMark);roomStatus("Now click the second lower corner.");return}
+  const v=formVals(),w=Math.hypot(p[0]-pendingCorner[0],p[1]-pendingCorner[1]);
+  if(w<0.2){roomStatus("The corners are less than 20 cm apart - click the second corner again.");return}
+  const el=Object.assign({id:nextId(v.kind),p1:[+pendingCorner[0].toFixed(3),+pendingCorner[1].toFixed(3)],p2:[+p[0].toFixed(3),+p[1].toFixed(3)],
+    width_m:+w.toFixed(3)},v);
+  ROOM.push(el);clearPending();selectedEl=el.id;drawRoom();roomStatus(`${el.id} added (${el.width_m.toFixed(2)} m wide). Click the next first corner, or adjust and “Apply to selected”.`);
+});
+$("rsave").onclick=()=>{
+  const out={scene:PKG.scene,created_utc:new Date().toISOString(),annotator:$("rannotator").value.trim()||null,
+    method:"manual annotation in the 3D viewer",
+    frame:{description:"scene frame: metres, floor at height 0 (same as the viewer)",model_variant:PKG.model_variant,
+           metres_per_model_unit:PKG.scale.metres_per_model_unit,levelled_from:PKG.frame.levelled_from},
+    elements:ROOM.map(({_tag,_top,...e})=>e)};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));
+  a.download="room.json";document.body.appendChild(a);a.click();a.remove();
+  roomStatus(`Downloaded room.json with ${ROOM.length} element(s). Move it to data\\${PKG.scene}\\annotations\\.`);
+};
+
+
+// ---------- paths (step 2.2) -------------------------------------------------------------------------
+const pathGroup=new THREE.Group(); pathGroup.visible=false; scene.add(pathGroup);
+if(PKG.paths&&PKG.paths.paths.length){
+  $("bpaths").hidden=false;
+  PKG.paths.paths.forEach(p=>{
+    const pts=p.polyline.map(q=>V([q[0],q[1],0.05]));
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0xF5C400,dashSize:0.12,gapSize:0.08}));
+    l.computeLineDistances();l.userData=p;pathGroup.add(l);
+    const end=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),new THREE.MeshBasicMaterial({color:0xF5C400}));
+    end.position.copy(pts[pts.length-1]);pathGroup.add(end);
+  });
+}
+$("bpaths").onclick=()=>{pathGroup.visible=!pathGroup.visible;$("bpaths").setAttribute("aria-pressed",String(pathGroup.visible));};
+
+// ---------- scenarios and animation (step 2.5) ----------------------------------------------------------
+const SC=PKG.scenarios;
+const animGroup=new THREE.Group(); scene.add(animGroup);
+let curScen=null, timeline=[], tNow=0, tEnd=0, playing=false, lastFrame=null;
+function figure(color){
+  const g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,1.25,16),m); body.position.y=0.62;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.14,16,12),m); head.position.y=1.42;
+  g.add(body);g.add(head);return g;
+}
+const person=figure(0x4a6fa5), victim=figure(0x8a8f96);
+animGroup.add(person);animGroup.add(victim);person.visible=false;victim.visible=false;
+const shotMat=new THREE.LineDashedMaterial({color:0xd03030,dashSize:0.08,gapSize:0.06});
+let shotLine=null;
+const WALK=1.2;   // m/s
+function polyLen(pl){let L=0;for(let i=1;i<pl.length;i++)L+=Math.hypot(pl[i][0]-pl[i-1][0],pl[i][1]-pl[i-1][1]);return L;}
+function along(pl,f){const L=polyLen(pl);let d=f*L;for(let i=1;i<pl.length;i++){const s=Math.hypot(pl[i][0]-pl[i-1][0],pl[i][1]-pl[i-1][1]);
+  if(d<=s||i===pl.length-1){const k=s>1e-9?Math.min(1,d/s):1;return[pl[i-1][0]+k*(pl[i][0]-pl[i-1][0]),pl[i-1][1]+k*(pl[i][1]-pl[i-1][1])]}d-=s}return pl[pl.length-1];}
+function markersWith(sc,pred){return sc.evidence.filter(e=>e.marker!==null&&pred(e)).map(e=>e.marker);}
+function buildTimeline(sc){
+  const tl=[];let t=0,pos=null;const tr=sc.track;
+  const bodyEv=tr.find(x=>x.action==="fall");const bodyXY=bodyEv?bodyEv.xy:null;
+  const routeM=markersWith(sc,e=>/route/.test(e.why)), shotM=markersWith(sc,e=>/shooting|shooter stood|weapon/.test(e.why)),
+        fallM=markersWith(sc,e=>/victim|fell|injury/.test(e.why));
+  const selfShot=sc.template==="firearm_suicide";
+  if(bodyXY&&sc.template!=="body_moved")tl.push({t0:0,t1:0.01,type:"victimStand",xy:bodyXY});
+  for(const s of tr){
+    if(s.action==="enter"){tl.push({t0:t,t1:t+0.8,type:"appear",xy:s.xy,step:"enter",hl:[]});pos=s.xy;t+=0.8;}
+    else if(s.action==="walk"||s.action==="leave"){
+      let pl=s.polyline.slice();
+      if(s.action==="walk"&&bodyXY){                     // walk on to the shooting / attack position (if any)
+        const sh=tr.find(x=>x.action==="shoot"||x.action==="attack");if(sh)pl=pl.concat([sh.xy]);}
+      if(pos&&s.action==="leave")pl=[pos].concat(pl);
+      const d=polyLen(pl)/WALK;
+      tl.push({t0:t,t1:t+d,type:"walk",pl,step:s.action==="leave"?"leave":"enter",hl:routeM,fadeOut:s.action==="leave"});
+      pos=pl[pl.length-1];t+=d;}
+    else if(s.action==="shoot"){
+      if(selfShot){tl.push({t0:t,t1:t+2.4,type:"shoot",from:bodyXY,to:bodyXY,self:true,step:"fires",hl:shotM});t+=2.4;continue;}
+      if(!pos){tl.push({t0:t,t1:t+0.8,type:"appear",xy:s.xy,step:"already",hl:[]});t+=0.8;}
+      else if(Math.hypot(pos[0]-s.xy[0],pos[1]-s.xy[1])>0.05){const pl=[pos,s.xy],d=polyLen(pl)/WALK;tl.push({t0:t,t1:t+d,type:"walk",pl,step:"enter",hl:routeM});t+=d;}
+      pos=s.xy;tl.push({t0:t,t1:t+2.4,type:"shoot",from:s.xy,to:s.target||bodyXY,step:"fires",hl:shotM});t+=2.4;}
+    else if(s.action==="attack"){
+      if(!pos){tl.push({t0:t,t1:t+0.8,type:"appear",xy:s.xy,step:"already",hl:[]});t+=0.8;}
+      else if(Math.hypot(pos[0]-s.xy[0],pos[1]-s.xy[1])>0.05){const pl=[pos,s.xy],d=polyLen(pl)/WALK;tl.push({t0:t,t1:t+d,type:"walk",pl,step:"enter",hl:routeM});t+=d;}
+      pos=s.xy;tl.push({t0:t,t1:t+1.8,type:"attack",from:s.xy,step:"fires",hl:markersWith(sc,e=>/weapon|instrument|injury|struggle|drugs|substances/.test(e.why))});t+=1.8;}
+    else if(s.action==="fall"){tl.push({t0:t,t1:t+1.2,type:"fall",xy:s.xy,step:"victim",hl:fallM});t+=1.2;}
+  }
+  tl.push({t0:t,t1:t+1.0,type:"end",step:null,hl:[]});
+  return tl;
+}
+function stepIndex(key,steps){
+  if(!key)return -1;const pat={enter:/enters|already|alone/i,already:/already|alone/i,fires:/fires|shot|attack|strikes|ligature|drugs/i,
+    victim:/victim falls|moved to/i,leave:/leaves/i}[key];return steps.findIndex(x=>pat.test(x));}
+function setFig(f,xy,lying){f.position.copy(V([xy[0],xy[1],0]));f.rotation.set(0,0,0);if(lying){f.rotation.z=Math.PI/2;f.position.y+=0.17;}}
+function update(t){
+  if(!curScen)return;
+  person.visible=false;victim.visible=false;if(shotLine){animGroup.remove(shotLine);shotLine=null;}
+  let hl=[],step=null;
+  const sb=timeline.find(x=>x.type==="victimStand");if(sb){victim.visible=true;setFig(victim,sb.xy,false);}
+  if(curScen.template==="body_moved"){const f=timeline.find(x=>x.type==="fall");if(f&&t>=f.t0){victim.visible=true;setFig(victim,f.xy,t>=f.t1-0.01);}}
+  for(const seg of timeline){
+    if(t<seg.t0)break;
+    const k=seg.t1>seg.t0?Math.min(1,(t-seg.t0)/(seg.t1-seg.t0)):1, active=t<seg.t1;
+    if(seg.type==="appear"){person.visible=true;setFig(person,seg.xy,false);}
+    if(seg.type==="walk"){person.visible=!(seg.fadeOut&&!active&&k>=1);setFig(person,along(seg.pl,k),false);}
+    if(seg.type==="shoot"){person.visible=!seg.self;if(!seg.self)setFig(person,seg.from,false);
+      if(active){const flash=Math.floor((t-seg.t0)*2.5)%2===0;if(flash&&seg.to){
+        const a=V([seg.from[0],seg.from[1],1.3]),b=V([seg.to[0],seg.to[1],seg.self?1.3:0.9]);
+        if(seg.self){a.x+=0.25;}
+        shotLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),shotMat);shotLine.computeLineDistances();animGroup.add(shotLine);}}}
+    if(seg.type==="attack"){person.visible=true;setFig(person,seg.from,false);if(active)person.rotation.y=Math.sin((t-seg.t0)*12)*0.3;}
+    if(seg.type==="fall"){victim.visible=true;const g=victim;setFig(g,seg.xy,false);g.rotation.z=(Math.PI/2)*k;g.position.y+=0.17*k;}
+    if(active){hl=seg.hl||[];step=seg.step;}
+  }
+  EV.forEach(e=>{if(e.el)e.el.classList.toggle("lit",hl.includes(e.marker));});
+  const si=stepIndex(step,curScen.steps);
+  document.querySelectorAll("#scensteps li").forEach((li,i)=>li.classList.toggle("now",i===si));
+  const sl=$("scenslider");if(sl&&document.activeElement!==sl)sl.value=String(Math.round(1000*t/Math.max(tEnd,0.01)));
+  $("scentime").textContent=`${fmtT(t)} / ${fmtT(tEnd)}`;
+  document.querySelectorAll("#scensegs span").forEach(sp=>sp.classList.toggle("now",sp.dataset.step===step));
+}
+function fmtT(t){const m=Math.floor(t/60),x=Math.floor(t%60);return `${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`;}
+function play(on){playing=on;lastFrame=null;
+  $("playicon").setAttribute("d",on?"M5 3h3v12H5zM10 3h3v12h-3z":"M5 3l10 6-10 6z");$("scenplay").setAttribute("aria-label",on?"Pause":"Play");}
+function animTick(now){
+  if(playing){if(lastFrame!==null){tNow+=(now-lastFrame)/1000;if(tNow>=tEnd){tNow=tEnd;play(false);}}lastFrame=now;update(tNow);}
+  requestAnimationFrame(animTick);
+}
+requestAnimationFrame(animTick);
+const SEG_LABEL={enter:"Enter",already:"Appears",fires:"Action",victim:"Victim",leave:"Leave"};
+function buildSegs(){
+  const box=$("scensegs");box.innerHTML="";const seen=new Set();
+  timeline.forEach(seg=>{if(!seg.step||seen.has(seg.step))return;seen.add(seg.step);
+    const sp=document.createElement("span");sp.dataset.step=seg.step;sp.textContent=SEG_LABEL[seg.step]||seg.step;
+    sp.style.left=`${(100*seg.t0/Math.max(tEnd,0.01)).toFixed(1)}%`;box.appendChild(sp);});
+}
+function showScenario(sc){
+  curScen=sc;timeline=buildTimeline(sc);tEnd=timeline[timeline.length-1].t1;tNow=0;play(false);
+  const n=SC.scenarios.length+SC.considered.length;
+  const tie=SC.scenarios.filter(x=>x!==sc&&x.score===sc.score);
+  const b=$("banner");b.hidden=false;b.textContent=`Hypothesis ${sc.rank} of ${n} · not an established fact`;placeNotes();
+  const d=$("scendetail");
+  d.innerHTML=`<div style="display:flex;gap:12px;align-items:flex-start"><span class="tile" style="flex:none;width:38px;height:38px">#${sc.rank}</span>
+      <div><h3></h3><span class="sub" id="scensub"></span></div></div>
+    <div class="cnt"><span class="ok">${sc.counts.explained} explained</span><span>${sc.counts.weak} weakly</span>
+      <span class="${sc.counts.contradicted?"bad":""}">${sc.counts.contradicted} contradicted</span><span>${sc.counts.unexplained} unexplained</span></div>
+    ${tie.length?`<p class="tie">The evidence does not distinguish this from ${tie.map(x=>"#"+x.rank).join(", ")}.</p>`:""}
+    <ol class="steps" id="scensteps"></ol><div id="scenassume"></div>
+    <h2 style="margin-top:6px">Evidence in this scenario</h2><div class="tablewrap"><table class="evtab"><tbody id="scenev"></tbody></table></div>`;
+  d.querySelector("h3").textContent=sc.title;
+  $("scensub").textContent=`score ${sc.score}`;
+  const ol=$("scensteps");sc.steps.forEach(x=>{const li=document.createElement("li");const t=document.createElement("span");t.textContent=x;li.appendChild(t);ol.appendChild(li);});
+  const as=$("scenassume");if(sc.assumptions.length){as.innerHTML=`<p class="advice"><span></span></p>`;as.querySelector("span").textContent="Assumption"+(sc.assumptions.length>1?"s":"")+": "+sc.assumptions.join("; ");}
+  const tb=$("scenev");sc.evidence.forEach(e=>{const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${e.marker===null?"–":`<span class="mk">${e.marker}</span>`}</td><td></td><td class="st-${e.status}">${e.status}</td><td class="sub"></td>`;
+    tr.children[1].textContent=e.label;tr.children[3].textContent=e.why||"";tb.appendChild(tr);});
+  $("playbar").hidden=false;buildSegs();
+  renderScenList();update(0);
+}
+$("scenplay").onclick=()=>{if(tNow>=tEnd)tNow=0;play(!playing);};
+$("scenrestart").onclick=()=>{tNow=0;update(0);play(true);};
+$("scenslider").oninput=ev=>{play(false);tNow=tEnd*ev.target.value/1000;update(tNow);};
+function renderScenList(){
+  const ul=$("scenlist");ul.innerHTML="";
+  SC.scenarios.forEach(sc=>{const li=document.createElement("li"),b=document.createElement("button");
+    const k=sc.counts.contradicted?"bad":(sc.assumptions.length?"warn":"ok");
+    b.innerHTML=`<span class="tile off">${sc.rank}</span><span><span class="name"></span><br><span class="sub"></span></span><span class="badge ${k}">${sc.score}</span>`;
+    b.querySelector(".name").textContent=sc.title;
+    b.querySelector(".sub").textContent=`${sc.counts.explained} explained · ${sc.counts.contradicted} contradicted · ${sc.assumptions.length} assumption(s)`;
+    if(curScen===sc)b.setAttribute("aria-current","true");b.onclick=()=>{showScenario(sc);$("tab-scenarios").scrollTop=0;};li.appendChild(b);ul.appendChild(li);});
+}
+function enterScenarios(){
+  if(!SC||!SC.scenarios.length)return;
+  $("bscen").setAttribute("aria-pressed","true");
+  if(!curScen)showScenario(SC.scenarios[0]);
+  if(!pathGroup.visible&&!$("bpaths").hidden)$("bpaths").click();
+}
+function exitScenarios(){
+  curScen=null;play(false);$("banner").hidden=true;$("playbar").hidden=true;person.visible=false;victim.visible=false;
+  if(shotLine){animGroup.remove(shotLine);shotLine=null;}EV.forEach(e=>{if(e.el)e.el.classList.remove("lit")});
+  $("bscen").setAttribute("aria-pressed","false");placeNotes();
+}
+if(SC&&SC.scenarios.length){
+  $("bscen").hidden=false;document.querySelector('.tabs button[data-tab="scenarios"]').hidden=false;
+  let note=`${SC.scenarios.length+SC.considered.length} scenarios generated from the evidence.`;
+  const tied=(SC.template_best||[]).filter(b=>b.tied_for_first);
+  if(tied.length>1)note+=` The evidence does NOT decide between: ${tied.map(b=>b.title.toLowerCase()).join(" / ")}.`;
+  if(SC.excluded_entries.length)note+=" Excluded entries: "+SC.excluded_entries.map(e=>`${e.entry} (${e.reasons.join(", ")})`).join("; ")+".";
+  if(SC.considered.length)note+=` ${SC.considered.length} far weaker ones are listed only as considered.`;
+  $("scennote").textContent=note;
+  const best=SC.template_best||[];
+  if(best.length){const mx=Math.max(...best.map(b=>Math.abs(b.score)),1);
+    $("scenbest").innerHTML=best.map(b=>`<span></span><span class="mono" style="text-align:right;${b.score<0?"color:var(--bad-text)":""}">${b.score.toFixed(1)}</span>
+      <div class="bt"><div class="bf" style="width:${(100*Math.abs(b.score)/mx).toFixed(0)}%;background:${b.score<0?"repeating-linear-gradient(45deg,var(--bad) 0 6px,#8A3A33 6px 12px)":b.tied_for_first?"var(--ok)":"#6B7684"}"></div></div>`).join("");
+    [...$("scenbest").children].filter((_,i)=>i%3===0).forEach((el,i)=>el.textContent=best[i].title);
+  }else $("scenbestcard").hidden=true;
+  $("bscen").onclick=()=>{if(curScen){exitScenarios();showTab("evidence");}else showTab("scenarios");};
+}
+
+// ---------- overlays: note placement and map legend --------------------------------------------------
+function placeNotes(){$("scannote").style.top=($("banner").hidden?12:58)+"px";}
+function buildLegend(){
+  const L=$("maplegend"),it=[];
+  it.push(`<span><i class="sw" style="background:var(--marker)"></i>evidence</span>`);
+  if(PKG.paths&&PKG.paths.paths.length)it.push(`<span><i class="sw" style="height:0;border-top:3px dashed var(--marker);border-radius:0"></i>route</span>`);
+  if(SC&&SC.scenarios.length)it.push(`<span><i class="sw" style="height:0;border-top:2px dashed var(--bad);border-radius:0"></i>shot line</span><span><i class="sw" style="width:10px;height:10px;border-radius:50%;background:#4A6FA5"></i>person</span><span><i class="sw" style="background:#8A8F96"></i>victim</span>`);
+  if(ROOM.length)it.push(`<span><i class="sw" style="background:var(--door)"></i>door</span><span><i class="sw" style="background:var(--window)"></i>window</span>`);
+  if(scanCloud&&scanCloud.visible&&devGroup.children.length)it.push(`<span><i class="sw" style="width:10px;height:10px;border-radius:50%;border:2px solid #fff;background:transparent"></i>scan reference</span><span><i class="sw" style="height:0;border-top:2px solid #FF8A7A;border-radius:0"></i>deviation</span>`);
+  L.innerHTML=it.join("");
+}
+
+// ---------- render loop --------------------------------------------------------------------------
+function applyTheme(){scene.background=new THREE.Color(css("--canvas"));stems.forEach(s=>s.material.color.set(css("--marker")))}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{applyTheme();if(relOn)paintRel()});
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+const tmp=new THREE.Vector3();
+function frame(now){
+  if(flight){const k=Math.min(1,(now-flight.start)/700),s=k*k*(3-2*k);camera.position.lerpVectors(flight.p0,flight.p1,s);controls.target.lerpVectors(flight.t0,flight.t1,s);if(k>=1)flight=null}
+  controls.update();renderer.render(scene,camera);const w=stage.clientWidth,h=stage.clientHeight;
+  EV.forEach(e=>{if(!e.el)return;tmp.copy(e.top).project(camera);const vis=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;
+    e.el.style.display=vis?"":"none";if(vis){e.el.style.left=((tmp.x+1)/2*w)+"px";e.el.style.top=((1-tmp.y)/2*h)+"px"}});
+  ROOM.forEach(el=>{if(!el._tag)return;tmp.copy(el._top).project(camera);const vis=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;
+    el._tag.style.display=vis?"":"none";if(vis){el._tag.style.left=((tmp.x+1)/2*w)+"px";el._tag.style.top=((1-tmp.y)/2*h)+"px"}});
+  requestAnimationFrame(frame);}
+applyTheme();renderFilters();renderList();resize();drawRoom();buildLegend();placeNotes();
+camera.position.copy(center.clone().add(new THREE.Vector3(-2.4,3.0,3.2)));controls.target.copy(center);controls.update();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

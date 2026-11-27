@@ -1,0 +1,48 @@
+{
+  "scene": "th_0086",
+  "created_utc": "2026-10-26T18:10:23.802Z",
+  "annotator": "Honey Singh",
+  "method": "manual annotation in the 3D viewer",
+  "frame": {
+    "description": "scene frame: metres, floor at height 0 (same as the viewer)",
+    "model_variant": "superpoint_masked_r1",
+    "metres_per_model_unit": 0.36482858984507,
+    "levelled_from": "markers"
+  },
+  "elements": [
+    {
+      "id": "W1",
+      "p1": [
+        -0.341,
+        1.099
+      ],
+      "p2": [
+        0.533,
+        0.838
+      ],
+      "width_m": 0.913,
+      "kind": "window",
+      "state": "closed",
+      "sill_m": 0.9,
+      "height_m": 1.2,
+      "note": ""
+    },
+    {
+      "id": "D1",
+      "p1": [
+        1.082,
+        -1.512
+      ],
+      "p2": [
+        0.16,
+        -2.058
+      ],
+      "width_m": 1.071,
+      "kind": "door",
+      "state": "unknown",
+      "sill_m": 0,
+      "height_m": 2,
+      "note": ""
+    }
+  ]
+}

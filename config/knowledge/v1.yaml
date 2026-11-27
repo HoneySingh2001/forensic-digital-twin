@@ -1,0 +1,143 @@
+# Forensic knowledge for event-type ranking (Part 1, step 5) - VERSION 1, FROZEN
+#
+# Status: drafted from general forensic principles; two clarifications made before freezing
+# (potential_blunt_weapon = tools only; sexual_context = sexual-context items only).
+# Frozen BEFORE the first comparison with the scene labels. Supervisor review: pending -
+# record the reviewer and date here once done. Changes after the first evaluation must be
+# justified forensically, logged below, and re-run on ALL scenes.
+#
+# Each rule: IF a clue is present in the scene THEN add points to an event type.
+#   +3 strong for   +2 moderate for   +1 weak for   -1/-2/-3 against   -9 rules it out
+# Clues are computed from facts.json and scene_graph.json (names explained under 'clues').
+#
+# RULES OF THE GAME (so the evaluation stays honest):
+#  * written from general forensic reasoning, NOT tuned to the 19 scene labels
+#  * reviewed and approved by the supervisor, then FROZEN (commit with date) BEFORE the
+#    first comparison with the labels
+#  * any later change must be justified forensically and re-run on ALL scenes
+
+version: v1
+change_log: []
+
+# ---------------------------------------------------------------------------------------------
+# CLUES: what the reasoning looks for (computed automatically from facts + scene graph)
+# ---------------------------------------------------------------------------------------------
+# CLUE DEFINITIONS (documentation; computed in fdt/reasoning/event_types.py):
+#  firearm_present:        a firearm is listed
+#  spent_case:             at least one fired cartridge case (ammo_kind case)
+#  several_spent_cases:    two or more fired cartridge cases
+#  projectile:             a bullet / projectile is listed
+#  ammunition_any:         any ammunition item (case, cartridge, projectile)
+#  weapon_absent_but_shots: shots were fired (case or projectile) but no firearm is listed
+#  firearm_near_body:      a firearm lies within 1.5 m of the body (needs both located)
+#  sharp_instrument:       a knife, cleaver, axe ... is listed
+#  sharp_with_trace:       a sharp instrument carries a reddish trace
+#  potential_blunt_weapon: a TOOL (spade, hammer, key, ...) carries a reddish trace, or lies within
+#                          0.5 m of a reddish trace (decision 1: weapon by context, not by name).
+#                          Soft household items (handkerchief, towel) are trace carriers, not weapons.
+#  cut_injury:             a throat or neck injury is described
+#  chest_injury:           a chest injury is described
+#  head_only:              only a (severed) head is listed
+#  ligature_on_body:       a ligature around the neck / hanging is described
+#  ligature_item:          a cord/cable listed as ligature or restraint
+#  hanging:                body posture is hanging
+#  drug_item:              any drug or medication item
+#  several_drug_items:     two or more drug or medication items
+#  emptied_medication:     medication box empty or partially used
+#  syringe:                a syringe is listed
+#  chemical_incapacitant:  chloroform or a similar chemical
+#  despair_message:        a written message of despair / farewell
+#  threat_message:         a written message of threat / intimidation
+#  disorder:               broken or overturned objects (signs of a struggle)
+#  reddish_traces:         two or more reddish (possible blood) traces
+#  sexual_context:         a sexual-context item is listed (e.g. condom). Partly undressed bodies are
+#                          NOT counted: undress has many innocent explanations.
+#  other_person_trace:     footprints, or hair, or an identity document (a person may have been there)
+#  valuables_present:      money, cards, phone, wallet ...
+#  large_cash:             banknotes of 100 EUR or more
+#  no_body:                no body is listed in the inventory
+#  infant_victim:          the body is an infant
+#  nude_body:              the body is nude
+#
+
+# ---------------------------------------------------------------------------------------------
+# MECHANISM: how harm was caused
+# ---------------------------------------------------------------------------------------------
+mechanism:
+  firearm:
+    firearm_present: 3
+    spent_case: 3
+    several_spent_cases: 1
+    projectile: 2
+    chest_injury: 1
+  sharp_force:
+    sharp_instrument: 3
+    sharp_with_trace: 1
+    cut_injury: 2
+    head_only: 2
+  blunt_force:
+    potential_blunt_weapon: 2
+    disorder: 1
+    reddish_traces: 1
+  asphyxia:
+    ligature_on_body: 3
+    hanging: 3
+    ligature_item: 2
+  drugs_poisoning:
+    drug_item: 1
+    several_drug_items: 1
+    emptied_medication: 2
+    syringe: 2
+    chemical_incapacitant: 3
+  restraint_torture:
+    ligature_item: 1
+    disorder: 1
+    reddish_traces: 1
+  # if no mechanism reaches this score, the answer is "unspecified"
+  minimum_score: 2
+
+# ---------------------------------------------------------------------------------------------
+# MANNER: what kind of case
+# ---------------------------------------------------------------------------------------------
+manner:
+  homicide:
+    weapon_absent_but_shots: 2      # the weapon was taken away -> another person
+    several_spent_cases: 1          # several shots are rare in suicide
+    threat_message: 2
+    disorder: 1
+    sexual_context: 2
+    head_only: 3                    # decapitation
+    chemical_incapacitant: 2        # incapacitation of a victim
+    ligature_item: 1
+    other_person_trace: 1
+    infant_victim: 2                # an infant cannot harm itself
+    cut_injury: 1                   # self-inflicted throat cuts are rare
+  suicide:
+    despair_message: 3
+    firearm_near_body: 2            # weapon stayed with the body
+    hanging: 2
+    emptied_medication: 1
+    infant_victim: -9               # ruled out
+    head_only: -9                   # ruled out
+    weapon_absent_but_shots: -3
+    several_spent_cases: -2
+    threat_message: -2
+    disorder: -1
+  drug_death:                       # (accidental) overdose
+    syringe: 2
+    drug_item: 1
+    several_drug_items: 1
+    disorder: -1
+    weapon_absent_but_shots: -3
+    firearm_present: -2
+    sharp_with_trace: -2
+    infant_victim: -2
+  crime_without_death:              # e.g. robbery, if no body is present
+    no_body: 3
+    valuables_present: 1
+    large_cash: 1
+    ammunition_any: 1
+
+  # Decision rule: if suicide and homicide are both supported and their scores differ by
+  # less than this margin, the manner is reported as "undetermined" (both stay listed).
+  undetermined_margin: 1

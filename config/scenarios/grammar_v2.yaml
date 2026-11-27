@@ -1,0 +1,165 @@
+# Scenario grammar (Part 2) - VERSION 2 (post-hoc extension of v1, logged below)
+#
+# Frozen before the first generated scenarios were looked at. Supervisor review: pending -
+# record reviewer and date here. Later changes: justify, log in change_log, keep v1.
+#
+# A scenario = one choice per STEP of a TEMPLATE. Templates are chosen from the event-type
+# ranking of Part 1 (every manner/mechanism with a positive score gets its template; the listed
+# alternatives are ALWAYS generated as competitors). The options of each step are filled from
+# the scene: usable entries from room.json, routes from paths.json, clue markers from
+# event_types_<version>.json, positions from scene_graph.json.
+#
+# Every scenario is then checked against EVERY exhibit:
+#   explained      the scenario gives the exhibit a role          -> + importance
+#   contradicted   the scenario conflicts with the exhibit        -> - 2 x importance
+#   unexplained    the scenario says nothing about it              -> 0 (listed, not hidden)
+#   assumption     something the scenario needs but nobody saw     -> - assumption_penalty each
+# Scenarios are ranked by this score. Nothing is ever claimed without the exhibit numbers.
+
+version: v2
+change_log:
+  - change: "route credit only for droppable exhibit types (route_credit_types)"
+    reason: "v1 gave 'dropped on the way' credit to any exhibit near a route, incl. cartridge cases (th_0086 #13-16)"
+  - change: "new templates: robbery, homicide_unspecified, drug_suicide, sharp_force_suicide"
+    reason: >
+      v1 produced no scenario for scenes whose event types had no template (th_0092: crime without
+      death; th_0083: suicide with drugs) and tested no self-inflicted alternative for sharp force (th_0100).
+      Robbery treats large amounts of money left behind as contradicting the robbery motive.
+  - note: "v1 results (incl. the expert-rating package) remain the reference; v2 results are post-hoc." 
+
+importance:                # how much an exhibit type weighs when explained or contradicted
+  body: 3
+  firearm: 3
+  ammunition: 2
+  sharp_instrument: 3
+  injury: 2
+  biological_trace: 2
+  ligature_restraint: 3
+  drug_or_medication: 2
+  chemical: 2
+  written_message: 2
+  impression: 2
+  sexual_context: 2
+  default: 1               # clothing, valuables, household items, tools ...
+assumption_penalty: 0.5
+route_credit_types: [household_item, clothing, biological_trace, valuables, identity_document, written_message, tool]
+
+# ---------------------------------------------------------------------------------------------
+# Building blocks used by the templates
+# ---------------------------------------------------------------------------------------------
+steps:
+  arrival:
+    options:
+      via_entry:        "enters through a usable entry (one scenario per entry; 'unknown' state = assumption)"
+      already_inside:   "was already in the room (resident, guest) - needs no entry"
+  approach:
+    options:
+      direct:           "shortest walking route from the entry to the position"
+      via_evidence:     "route that passes an evidence group or item on the way (explains items dropped/left)"
+  shooter_position:        # firearm only
+    rule: >
+      Fired cases are ejected to the side and rear of the shooter. The shooter stood within
+      ejection_range of the case cluster, on the side away from the ejection direction, with a
+      clear line of sight to the victim's position.
+    ejection_range_m: {rifle: [1.0, 3.0], handgun: [0.5, 2.5], unknown: [0.5, 3.0]}
+    options:
+      cluster_region:   "region fitting all fired cases (one position, several shots)"
+      moving:           "cases spread more than 1.5 m - shooter moved between shots"
+  action:
+    options:
+      shooting:         "fires N shots, N >= number of fired cases"
+      stabbing_cutting: "uses the sharp instrument found (or one taken away)"
+      blunt_blow:       "strikes with a tool that carries / lies by a trace"
+      ligature:         "strangles or hangs with the ligature found"
+      drug_intake:      "drugs taken or given (syringe, pills, powder)"
+  victim:
+    options:
+      fell_in_place:    "falls where the body was found - traces at the body are explained"
+      moved_after:      "was moved after the event - needs a trace trail between locations (else assumption)"
+      fled_then_fell:   "was hit elsewhere, moved by itself, then fell - needs traces along the way"
+  weapon_fate:             # firearm / sharp only
+    options:
+      left_at_scene:    "weapon found at the scene"
+      taken_away:       "weapon not found - removed by a person leaving (explains its absence)"
+  departure:
+    options:
+      via_entry:        "leaves through a usable entry (same or another)"
+      stays:            "did not leave (suicide, or the person is still present)"
+
+# ---------------------------------------------------------------------------------------------
+# Templates (sequence of steps; 'explains' and 'contradicts' are checked against the exhibits)
+# ---------------------------------------------------------------------------------------------
+templates:
+  firearm_homicide:
+    when: {mechanism: firearm, manner: homicide}
+    steps: [arrival, approach, shooter_position, action: shooting, victim, weapon_fate, departure: via_entry]
+    explains:
+      - "fired cases / projectiles -> the shots"
+      - "reddish traces at the body -> injury where the victim fell"
+      - "items on the route -> dropped or left on the way (weak)"
+      - "missing firearm -> taken away (if weapon_fate = taken_away)"
+    contradicts:
+      - "firearm found right next to the body AND only one fired case (more typical of suicide)"
+  firearm_suicide:
+    when: {mechanism: firearm, manner: suicide}
+    alternative: true
+    steps: [arrival: already_inside, action: shooting, victim: fell_in_place, weapon_fate: left_at_scene, departure: stays]
+    explains:
+      - "a firearm near the body"
+      - "a despair / farewell message"
+    contradicts:
+      - "no firearm at the scene (weapon_absent_but_shots)"
+      - "several fired cases"
+  sharp_force_homicide:
+    when: {mechanism: sharp_force, manner: homicide}
+    steps: [arrival, approach, action: stabbing_cutting, victim, weapon_fate, departure: via_entry]
+    explains:
+      - "sharp instrument (with trace) -> the weapon"
+      - "throat / neck injury -> the cut"
+      - "disorder (overturned chair, broken items) -> a struggle on the route or at the body"
+  drug_death_self:
+    when: {mechanism: drugs_poisoning, manner: drug_death}
+    steps: [arrival: already_inside, action: drug_intake, victim: fell_in_place, departure: stays]
+    explains:
+      - "syringe, drugs, medication near the body"
+    contradicts:
+      - "chemical incapacitant (chloroform) - points to another person"
+      - "weapon or several reddish traces"
+  drug_death_by_other:
+    when: {mechanism: drugs_poisoning, manner: homicide}
+    steps: [arrival, approach, action: drug_intake, victim, departure: via_entry]
+    explains:
+      - "chemical incapacitant, soaked cloth -> drugged by another person"
+  robbery:                          # v2 - manner crime_without_death (e.g. no body listed)
+    when: {manner: crime_without_death}
+    steps: [arrival: via_entry, approach, action: robbery, departure: via_entry]
+    explains: ["ammunition (shots or lost cartridges)", "discarded / damaged cards, documents", "disorder from searching"]
+    contradicts: ["large amounts of money left behind (unusual for a robbery)"]
+  homicide_unspecified:             # v2 - homicide supported, but no mechanism visible in the evidence
+    when: {manner: homicide, mechanism: unspecified}
+    steps: [arrival, approach, action: unspecified, victim, departure: via_entry]
+  drug_suicide:                     # v2 - self-administered drugs with intent
+    when: {mechanism: drugs_poisoning, manner: suicide}
+    steps: [arrival: already_inside, action: drug_intake, victim: fell_in_place, departure: stays]
+    explains: ["emptied medication / drugs near the body", "a despair / farewell message"]
+    contradicts: ["a threat message", "a chemical incapacitant"]
+  sharp_force_suicide:              # v2 - competitor for every sharp-force scene
+    alternative: true
+    when: {mechanism: sharp_force, manner: suicide}
+    steps: [arrival: already_inside, action: stabbing_cutting, victim: fell_in_place, departure: stays]
+    explains: ["the instrument found at the scene", "a despair message"]
+    contradicts: ["no instrument at the scene", "signs of a struggle"]
+  body_moved:                       # staging alternative, generated for every scene with a body
+    alternative: true
+    steps: [arrival, action, victim: moved_after, departure: via_entry]
+    explains:
+      - "nothing extra by itself - kept so the investigator sees it was considered"
+    contradicts:
+      - "traces concentrated at the body and no trail between locations"
+
+# ---------------------------------------------------------------------------------------------
+# Limits (so the number of scenarios stays readable)
+# ---------------------------------------------------------------------------------------------
+limits:
+  max_scenarios_shown: 6
+  min_score_shown: -5            # far worse scenarios are listed only by name, as 'considered'
